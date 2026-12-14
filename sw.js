@@ -1,0 +1,7 @@
+const C="ingles-v1",FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=="estado").map(x=>caches.delete(x)))));self.clients.claim()});
+self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res.ok&&new URL(e.request.url).origin===location.origin){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>caches.match("index.html"))))});
+const hoy=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+self.addEventListener("periodicsync",e=>{if(e.tag!=="recordatorio")return;e.waitUntil(caches.open("estado").then(c=>c.match("/ultimo")).then(r=>r?r.json():{}).then(s=>{if(!s.on||s.dia===hoy())return;const [h,m]=(s.hora||"19:00").split(":").map(Number);const n=new Date();if(n.getHours()*60+n.getMinutes()<h*60+m)return;return self.registration.showNotification("Práctica de inglés",{body:"Todavía no practicas hoy. Solo 2 minutos: 3 frases.",icon:"icon-192.png",tag:"rem"})}))});
+self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window"}).then(l=>l.length?l[0].focus():clients.openWindow("./")))});

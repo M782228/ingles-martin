@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Práctica de inglés de Martín</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#141210">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#f1ede7);--mute:light-dark(#5f5a53,#aaa298);--line:light-dark(#d3cec6,#3a3530);--acc:#c8371e;--ok:light-dark(#1d6b3a,#6fcf8f);--okb:light-dark(#dcefe2,#1d3426);--bad:light-dark(#b0281a,#ff8a78);--badb:light-dark(#f8dcd6,#3d1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--ink);color:var(--bg);padding:18px 16px 0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800}
+.sub{margin:0 0 14px;opacity:.8;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;color:inherit;font:inherit;font-weight:600;padding:12px 16px;min-height:44px;cursor:pointer;opacity:.7;border-bottom:4px solid transparent}
+nav button[aria-selected=true]{opacity:1;border-color:var(--acc)}
+main{padding:22px 0 60px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--panel);padding:12px 14px;border:1px solid var(--line)}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hot b{color:var(--acc)}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;padding:9px 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);padding:clamp(18px,4vw,34px)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-bottom:10px;flex-wrap:wrap}
+.phrase{font-size:clamp(24px,4.4vw,38px);line-height:1.2;font-weight:700;margin:0 0 10px}
+.es{font-size:17px;color:var(--mute);margin:0 0 6px}
+.fast{font-size:16px;margin:10px 0 0;padding:10px 12px;border-left:4px solid var(--acc);background:light-dark(#f4f1ec,#2a2622)}
+.tip{font-size:15px;margin:12px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;align-items:center}
+button.b{font:inherit;font-weight:600;font-size:16px;min-height:48px;padding:10px 18px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b.rec{background:var(--ink);color:var(--bg)}
+button.b.rec.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=text]{font:inherit;font-size:16px;min-height:48px;padding:8px 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.seg{display:inline-flex;border:2px solid var(--ink)}
+.seg button{font:inherit;font-size:15px;font-weight:600;border:0;background:var(--panel);color:var(--ink);padding:8px 12px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.result{margin-top:20px;display:none}
+.result.show{display:block}
+.score{font-size:44px;font-weight:800;line-height:1}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.w{padding:4px 9px;font-weight:600;font-size:18px}
+.w.ok{background:var(--okb);color:var(--ok)}
+.w.no{background:var(--badb);color:var(--bad);text-decoration:underline wavy}
+.heard{font-size:15px;color:var(--mute)}
+.typed{display:none;gap:8px;margin-top:12px}
+.typed.show{display:flex;flex-wrap:wrap}
+.typed input{flex:1 1 240px}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+section[hidden]{display:none}
+h2{font-size:clamp(22px,3.4vw,30px);line-height:1.1;margin:0 0 12px}
+h3{font-size:19px;margin:22px 0 8px}
+.today{background:var(--ink);color:var(--bg);padding:clamp(18px,4vw,30px);margin-bottom:18px}
+.today h2{margin-bottom:8px}
+.today p{margin:0 0 14px;font-size:18px}
+.today button.b{border-color:var(--bg)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.list input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--acc)}
+.list label{cursor:pointer}
+.list li.done label{color:var(--mute);text-decoration:line-through}
+.bar{height:14px;background:var(--line);margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:420px}
+.cal div{aspect-ratio:1;background:var(--line);display:grid;place-items:center;font-size:13px}
+.cal div.on{background:var(--acc);color:#fff;font-weight:700}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:12px 0 12px 48px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:34px;height:34px;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);padding:16px}
+.box h3{margin-top:0}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:520px){.stat b{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Práctica de inglés de Martín</h1>
+<p class="sub">Escucha, repite en voz alta y mira qué palabras dijiste bien. Acento británico por defecto.</p>
+<nav role="tablist">
+<button role="tab" data-v="practicar" aria-selected="true">Practicar</button>
+<button role="tab" data-v="retos" aria-selected="false">Retos</button>
+<button role="tab" data-v="musica" aria-selected="false">Música y lectura</button>
+<button role="tab" data-v="progreso" aria-selected="false">Progreso</button>
+</nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="practicar">
+<div class="stats">
+<div class="stat hot"><b id="sStreak">0</b><span>días seguidos</span></div>
+<div class="stat"><b id="sToday">0/10</b><span>frases hoy</span></div>
+<div class="stat"><b id="sAvg">–</b><span>acierto promedio hoy</span></div>
+</div>
+<div class="cats" id="cats"></div>
+<div class="card">
+<div class="meta"><span id="cName"></span><span id="cPos"></span></div>
+<p class="phrase" id="phrase"></p>
+<p class="es" id="es"></p>
+<p class="fast" id="fast" hidden></p>
+<p class="tip" id="tip"></p>
+<div class="row">
+<button class="b main" id="listen">▶ Escuchar</button>
+<div class="seg" id="speed" aria-label="Velocidad">
+<button data-r="0.7" aria-pressed="true">Lento</button>
+<button data-r="1" aria-pressed="false">Normal</button>
+<button data-r="1.25" aria-pressed="false">Rápido</button>
+</div>
+<div class="seg" id="accent" aria-label="Acento">
+<button data-a="en-GB" aria-pressed="true">UK</button>
+<button data-a="en-US" aria-pressed="false">US</button>
+</div>
+</div>
+<div class="row">
+<button class="b rec" id="rec">🎙 Hablar</button>
+<button class="b" id="typeBtn">Escribir lo que dije</button>
+<button class="b" id="next">Siguiente →</button>
+</div>
+<div class="typed" id="typed"><input type="text" id="typedIn" placeholder="Escribe lo que dijiste o lo que reconoció tu celular" aria-label="Texto dicho"><button class="b" id="check">Revisar</button></div>
+<div class="result" id="result">
+<div class="score" id="score"></div>
+<div class="words" id="words"></div>
+<div class="heard" id="heard"></div>
+</div>
+<p class="note" id="micNote">Pulsa «Hablar» y di la frase. Verde = bien dicha; rojo = repítela despacio, escúchala otra vez y vuelve a intentar.</p>
+</div>
+</section>
+
+<section id="retos" hidden>
+<div class="today">
+<h2>Reto de hoy</h2>
+<p id="todayTxt"></p>
+<button class="b main" id="twoMin">Modo 2 minutos: solo 3 frases</button>
+</div>
+<h3>Recordatorio diario</h3>
+<div class="row" style="margin-top:6px"><input type="time" id="remT" value="19:00" aria-label="Hora del recordatorio"><button class="b" id="remOn">Activar recordatorio</button></div>
+<p class="note" id="remNote">Te avisa a esa hora si todavía no has practicado. Funciona mejor con la app instalada en el celular.</p>
+<h3>Regla anti-procrastinación</h3>
+<p>No hace falta tener ganas. Solo comprométete a 2 minutos. Casi siempre, al empezar, sigues. Si un día no puedes con todo, haz 3 frases y la racha se mantiene.</p>
+<h3>Reto de 30 días</h3>
+<div class="bar"><i id="r30bar" style="width:0"></i></div>
+<p class="note" id="r30txt"></p>
+<ul class="list" id="r30"></ul>
+</section>
+
+<section id="musica" hidden>
+<h2>Aprender con canciones y videos</h2>
+<p>Las canciones entrenan el oído para el inglés rápido mejor que cualquier libro, porque los cantantes pegan las palabras y se comen sílabas igual que la gente en la calle. Úsalas así, una canción por semana:</p>
+<ol class="steps">
+<li><b>Escúchala 2 veces sin letra.</b> Anota las palabras que logres entender, aunque sean pocas.</li>
+<li><b>Busca la letra</b> (Google o la app de Spotify / YouTube Music la muestran) y escúchala leyendo.</li>
+<li><b>Escoge el coro o 4 líneas.</b> Busca las palabras nuevas en el Cambridge Dictionary y pásalas a tus tarjetas.</li>
+<li><b>Canta encima (shadowing).</b> Primero con la letra, luego sin ella. En YouTube puedes bajar la velocidad a 0,75.</li>
+<li><b>Dictado:</b> escoge 2 líneas que no entendías y escríbelas de oído. Compara con la letra.</li>
+<li><b>Final de semana:</b> cántala completa grabándote y compara con la original.</li>
+</ol>
+<h3>Tu lista, de fácil a difícil</h3>
+<p class="note">Armada con tus gustos: baladas, pop, jazz, K-pop, rap. Marca cada canción cuando la domines (la cantas sin letra).</p>
+<ul class="list" id="songs"></ul>
+<p class="note">La salsa, bachata, rancheras y vallenato que te gustan son en español; sirven como descanso, no como práctica. Truco: busca versiones en inglés o bilingües de esos géneros (Prince Royce en bachata, Marc Anthony en salsa).</p>
+<h3>Historias, artículos y tu carrera</h3>
+<div class="grid2">
+<div class="box"><h3>Cuentos (fases 1 y 2)</h3><p>Lecturas graduadas con audio: <a href="https://learningenglish.voanews.com">VOA Learning English</a> («American Stories»), y los cuentos y novelas cortas de <a href="https://www.bbc.co.uk/learningenglish">BBC Learning English</a>. Lee en voz alta un párrafo al día.</p></div>
+<div class="box"><h3>Videos de tu carrera (fase 3+)</h3><p>YouTube: Practical Engineering y The Efficient Engineer para ingeniería civil; Economics Explained y Khan Academy para economía. Un video de 10 minutos por semana, con subtítulos en inglés.</p></div>
+<div class="box"><h3>Artículos de economía (fase 4+)</h3><p>Blogs gratuitos del <a href="https://blogs.worldbank.org">Banco Mundial</a> y del <a href="https://www.imf.org/en/Publications/fandd">FMI (Finance &amp; Development)</a>; gráficos y textos cortos en <a href="https://ourworldindata.org">Our World in Data</a>.</p></div>
+<div class="box"><h3>Investigación (fase 5+)</h3><p>En <a href="https://scholar.google.com">Google Scholar</a> busca en inglés los temas de tu semillero (photocatalytic concrete, piezoelectric PVDF, slope stability). Lee solo el abstract y anota 5 términos técnicos por artículo.</p></div>
+</div>
+</section>
+
+<section id="progreso" hidden>
+<h2>Tu progreso</h2>
+<div class="stats">
+<div class="stat hot"><b id="pStreak">0</b><span>racha actual</span></div>
+<div class="stat"><b id="pDays">0</b><span>días practicados</span></div>
+<div class="stat"><b id="pTotal">0</b><span>frases practicadas</span></div>
+</div>
+<h3>Últimos 28 días</h3>
+<div class="cal" id="cal"></div>
+<h3>Frases para repasar</h3>
+<p class="note">Las que sacaste por debajo del 70 %. Vuelve a ellas hasta pasarlas.</p>
+<ul class="list" id="weak"></ul>
+<h3>Copia de seguridad</h3>
+<p class="note">Tu progreso vive en este celular. Descarga una copia de vez en cuando; si cambias de celular, la cargas allá.</p>
+<div class="row"><button class="b" id="exp">Descargar copia</button><label class="b" style="display:inline-flex;align-items:center;border:2px solid var(--ink);padding:10px 18px;font-weight:600;cursor:pointer">Cargar copia<input type="file" id="imp" accept="application/json" hidden></label></div>
+</section>
+</main>
+
+<script>
+{
+const P={
+sonidos:{n:"Sonidos difíciles",items:[
+["Think, thanks, three.","Piensa, gracias, tres.","La «th» suave: punta de la lengua entre los dientes y soplas. No es «t» ni «s»."],
+["This, that, those, the other.","Esto, eso, esos, el otro.","La «th» con voz: lengua entre los dientes y vibra, como una «d» suave."],
+["A ship, not a sheep.","Un barco, no una oveja.","«ship» es una i corta y relajada; «sheep» es una i larga y tensa."],
+["Very good vegetables.","Verduras muy buenas.","La «v»: los dientes de arriba tocan el labio de abajo. En inglés no es «b»."],
+["I live in a big building.","Vivo en un edificio grande.","«live», «big» y «building» llevan la i corta, casi entre i y e."],
+["Water, butter, better.","Agua, mantequilla, mejor.","En británico la t suena clara: «wo-tuh». En americano suena casi como «d»."],
+["Car, park, start, hard.","Carro, parquear, empezar, duro.","En británico la «r» antes de consonante o al final no suena: «caa», «paak»."],
+["Hello, how are you?","Hola, ¿cómo estás?","La «h» es solo aire, suave. No la omitas ni la hagas como la «j» española."],
+["Yesterday I worked and played.","Ayer trabajé y jugué.","«worked» termina en «t» (workt); «played» en «d». No digas «work-ed»."],
+["She sells shoes in the shop.","Ella vende zapatos en la tienda.","Diferencia «s» (sells) y «sh» (she, shop): para «sh» redondea los labios."]]},
+diario:{n:"Día a día",items:[
+["Nice to meet you, I'm Martin.","Encantado de conocerte, soy Martín.","«meet you» suena casi «mee-chu»."],
+["Could you say that again, please?","¿Podrías repetir eso, por favor?","La frase más útil. «Could you» suena «cu-dyu»."],
+["Sorry, could you speak a bit more slowly?","Perdón, ¿podrías hablar un poco más despacio?","«a bit» se pega: «a-bi'»."],
+["I'm from Colombia, I live in Valledupar.","Soy de Colombia, vivo en Valledupar.","«I'm from» se dice rápido, el peso va en Colombia."],
+["What do you do for a living?","¿A qué te dedicas?","«What do you» suena «wha-d'ya»."],
+["I'm studying civil engineering and economics.","Estudio ingeniería civil y economía.","Acento en «en-gi-NEER-ing» y «e-co-NO-mics»."],
+["How much is this?","¿Cuánto cuesta esto?","«How much is» suena «how-mu-chiz»."],
+["Can I have a coffee, please?","¿Me da un café, por favor?","En británico «can I have» es lo normal para pedir."],
+["I'd like to book a table for two.","Quisiera reservar una mesa para dos.","«I'd like to» suena «ai-laik-tuh»."],
+["What are you up to this weekend?","¿Qué vas a hacer este fin de semana?","«What are you» suena «wo-ta-ya»."],
+["I'm really into music and football.","Me gusta mucho la música y el fútbol.","«be into» = gustarle mucho algo."],
+["Fancy a cup of tea?","¿Te provoca un té?","Muy británico. «cup of» suena «cuppa»."],
+["Cheers, mate!","¡Gracias, parcero!","En Reino Unido «cheers» también es «gracias»."],
+["I didn't get that, sorry.","No entendí eso, perdón.","«get» aquí es entender. «didn't get» suena «di'n ge'»."]]},
+profesional:{n:"Profesional",items:[
+["Thank you for your time today.","Gracias por su tiempo hoy.","Para abrir o cerrar una reunión."],
+["Let me walk you through the project.","Déjeme explicarle el proyecto paso a paso.","«walk you through» = explicar paso a paso."],
+["I'd like to raise a concern about the budget.","Quisiera plantear una preocupación sobre el presupuesto.","«budget» = BUD-jit."],
+["Could we schedule a meeting for next week?","¿Podríamos agendar una reunión para la próxima semana?","Británico: «SHED-yool»; americano: «SKED-jool»."],
+["I'll send you the report by Friday.","Le envío el informe a más tardar el viernes.","«by Friday» = a más tardar el viernes."],
+["That's a good point, but I see it differently.","Es un buen punto, pero lo veo diferente.","Forma educada de no estar de acuerdo."],
+["Let's move on to the next item.","Pasemos al siguiente punto.","Para dirigir una reunión."],
+["I'm responsible for the design phase.","Soy responsable de la fase de diseño.","«phase» suena «feiz»."],
+["We are behind schedule because of the rain.","Vamos atrasados por la lluvia.","«behind schedule» = atrasados."],
+["Please find attached the updated drawings.","Adjunto encontrará los planos actualizados.","Frase típica de correo."]]},
+civil:{n:"Ingeniería civil",items:[
+["The reinforced concrete beam carries the load to the columns.","La viga de concreto reforzado lleva la carga a las columnas.","«concrete» = CON-creet; «columns» = COL-umz (la n no suena)."],
+["We need a soil test before designing the foundation.","Necesitamos un estudio de suelos antes de diseñar la cimentación.","«soil» suena «soyl»."],
+["The slope stability analysis gives a safety factor of one point five.","El análisis de estabilidad del talud da un factor de seguridad de 1,5.","«analysis» = a-NAL-i-sis."],
+["The sewer system must handle peak flow during the rainy season.","El alcantarillado debe manejar el caudal pico en temporada de lluvias.","«sewer» = SOO-er."],
+["The traffic count shows heavy congestion at rush hour.","El aforo vehicular muestra congestión fuerte en hora pico.","«rush hour» = hora pico."],
+["The water table is two metres below the surface.","El nivel freático está a dos metros bajo la superficie.","«water table» = nivel freático."],
+["The pipe diameter is too small for the design flow.","El diámetro de la tubería es muy pequeño para el caudal de diseño.","«diameter» = dai-AM-i-ter."],
+["The steel reinforcement must be checked before pouring.","El acero de refuerzo debe revisarse antes de vaciar.","«pouring» = vaciar el concreto."],
+["The retaining wall prevents the soil from sliding.","El muro de contención evita que el suelo se deslice.","«retaining wall» = muro de contención."],
+["The bridge was designed for a fifty year return period.","El puente se diseñó para un periodo de retorno de cincuenta años.","«return period» = periodo de retorno."]]},
+economia:{n:"Economía",items:[
+["When supply falls and demand stays the same, prices rise.","Cuando la oferta baja y la demanda se mantiene, los precios suben.","«supply» = su-PLAI; «demand» = di-MAAND (UK)."],
+["The project has a positive net present value.","El proyecto tiene un valor presente neto positivo.","NPV = net present value = VPN."],
+["The benefit cost ratio is greater than one, so the project is viable.","La relación beneficio-costo es mayor que uno, así que el proyecto es viable.","«ratio» = REI-shee-oh."],
+["Inflation reduces the purchasing power of wages.","La inflación reduce el poder adquisitivo de los salarios.","«purchasing» = PUR-chi-sing."],
+["The interest rate affects investment decisions.","La tasa de interés afecta las decisiones de inversión.","«interest» = IN-trest, dos sílabas."],
+["The internal rate of return is twelve percent.","La tasa interna de retorno es del doce por ciento.","IRR = TIR."],
+["Unemployment went down last quarter.","El desempleo bajó el último trimestre.","«quarter» = trimestre."],
+["Fixed costs do not change with production.","Los costos fijos no cambian con la producción.","«costs» termina en «sts», no lo cortes."],
+["The market is in equilibrium.","El mercado está en equilibrio.","«equilibrium» = ee-kwi-LIB-ri-um."],
+["Economies of scale lower the average cost.","Las economías de escala bajan el costo promedio.","«average» = AV-ridj."]]},
+academico:{n:"Académico formal",items:[
+["This study aims to assess the performance of permeable concrete.","Este estudio busca evaluar el desempeño del concreto permeable.","«aims to» = busca; «assess» = evaluar. Típico de un abstract."],
+["The results suggest a significant reduction in emissions.","Los resultados sugieren una reducción significativa de emisiones.","En lo académico se dice «suggest», no «prove»."],
+["Further research is needed to confirm these findings.","Se necesita más investigación para confirmar estos hallazgos.","«findings» = hallazgos."],
+["In contrast to previous studies, we found no correlation.","A diferencia de estudios previos, no encontramos correlación.","«In contrast to» para comparar con otros autores."],
+["The data were collected over a six month period.","Los datos se recolectaron durante seis meses.","En inglés académico «data» va en plural: «data were»."],
+["It is worth noting that the sample size was limited.","Cabe señalar que el tamaño de la muestra fue limitado.","«sample size» = tamaño de muestra."],
+["I would like to present the methodology of our research.","Quisiera presentar la metodología de nuestra investigación.","Para abrir una ponencia. «methodology» = me-tho-DO-lo-gy."],
+["Could you elaborate on that point, please?","¿Podría ampliar ese punto, por favor?","Pregunta formal en una sustentación o congreso."],
+["Therefore, the hypothesis is supported by the evidence.","Por lo tanto, la hipótesis está respaldada por la evidencia.","«hypothesis» = hai-PO-the-sis."],
+["To sum up, the proposal is technically and economically feasible.","En resumen, la propuesta es técnica y económicamente viable.","«feasible» = FEE-zi-bl, viable."]]},
+jerga:{n:"Jerga y acentos",items:[
+["What's up? Not much, just chilling.","¿Qué más? Nada, aquí relajado.","EE. UU. urbano. «chilling» = descansando.","Así suena rápido: «Wassup? Nuthin' much, jus' chillin'.»"],
+["That's lit, no cap.","Eso está brutal, en serio.","Jerga joven de EE. UU. (rap y redes). «no cap» = sin mentir.","Así suena rápido: «Tha's lit, no cap.»"],
+["I'm gonna grab some food, you want some?","Voy a pillar algo de comer, ¿quieres?","«grab» = conseguir rápido algo.","Así suena rápido: «I'm gonna grab s'm food, y'want some?»"],
+["Are you all coming to the party?","¿Ustedes van a venir a la fiesta?","Sur rural de EE. UU. (Texas, Georgia): «you all» se vuelve «y'all».","Así suena en el sur: «Y'all comin' to the party?» con vocales alargadas."],
+["I'm fixing to go to the store.","Estoy a punto de ir a la tienda.","Sur de EE. UU.: «fixing to» = a punto de.","Así suena en el sur: «I'm fixin' ta go ta the sto'.»"],
+["I'm knackered, mate.","Estoy muerto del cansancio, parce.","Británico informal: «knackered» = agotado."],
+["That's brilliant, innit?","Eso está genial, ¿cierto?","Londres: «innit» = «isn't it», ¿cierto?","Así suena en Londres: «Tha's brilli'n, innit?»"],
+["Do you know what I mean?","¿Me entiendes?","Londres y norte de Inglaterra la encogen mucho.","Así suena rápido: «Know wha' I mean?» / «Na'mean?»"],
+["I don't know, it is not a big deal.","No sé, no es para tanto.","Escocia: «don't know» = «dinnae ken».","Así suena en Escocia: «I dinnae ken, it's nae a big deal.»"],
+["It's a lovely day, isn't it, love?","Qué día tan bonito, ¿verdad, mi amor?","Norte de Inglaterra: «love» es un trato amable a cualquiera.","Así suena en el norte: «Lovely day, in't it, luv?» (la «u» suena como «u» española)"]]},
+rapido:{n:"Inglés rápido (UK)",items:[
+["Do you want to get a cup of tea?","¿Quieres tomarte un té?","Escúchala en rápido.","Así suena rápido: «D'ya wanna ge' a cuppa tea?»"],
+["I'm going to go to the shop.","Voy a ir a la tienda.","«going to» se vuelve «gonna».","Así suena rápido: «I'm gonna go t' the shop.»"],
+["What are you doing tonight?","¿Qué vas a hacer esta noche?","Las palabras pequeñas casi desaparecen.","Así suena rápido: «Wotcha doin' tonigh'?»"],
+["A bottle of water, please.","Una botella de agua, por favor.","La t británica rápida se vuelve un corte en la garganta (glotal).","Así suena rápido: «A bo'le o' wa'er, please.»"],
+["I don't know what you mean.","No sé a qué te refieres.","«I don't know» se encoge muchísimo.","Así suena rápido: «I dunno wha' ya mean.»"],
+["Did you eat yet?","¿Ya comiste?","Dos palabras se funden en una.","Así suena rápido: «Djeet yet?»"],
+["Give me a minute.","Dame un minuto.","«give me» se vuelve «gimme».","Así suena rápido: «Gimme a minute.»"],
+["It's not a lot of money.","No es mucha plata.","Cadena de t glotales: típico de Londres.","Así suena rápido: «I's no' a lo' o' money.»"],
+["Got to go, see you later.","Me tengo que ir, nos vemos.","«got to» se vuelve «gotta».","Así suena rápido: «Go'a go, see ya la'er.»"],
+["Are you alright?","¿Qué más? / ¿Estás bien?","En Reino Unido es un saludo, como «¿qué más?».","Así suena rápido: «Y'alrigh'?»"]]}
+};
+const RETOS=["Di 10 frases de «Día a día» con más de 70 %.","Escucha una canción británica 3 veces y escribe 5 palabras que entiendas.","Graba 1 minuto presentándote en inglés y escúchalo.","Practica 5 frases de «Sonidos difíciles» hasta pasarlas todas.","Explica en voz alta en inglés qué estudiaste hoy, 2 minutos.","Ve un video de YouTube de 5 minutos en inglés con subtítulos en inglés.","Practica 5 frases de «Inglés rápido» en velocidad Rápido.","Escribe 5 frases sobre tu semana y léelas en voz alta.","Practica 5 frases de ingeniería civil.","Practica 5 frases de economía.","Haz un dictado: 30 segundos de una canción o video, palabra por palabra.","Habla 10 minutos con Claude en modo voz, solo en inglés.","Canta el coro de una canción en inglés sin mirar la letra.","Repite 5 frases de «Profesional» como si estuvieras en una reunión."];
+const SONGS=[
+["John Legend — All of Me","Balada lenta y clara. Ideal para empezar (fase 1)."],
+["Frank Sinatra — Fly Me to the Moon","Jazz con pronunciación muy limpia (fase 1)."],
+["Adele — Someone Like You","Británica de Londres; balada lenta (fase 1–2)."],
+["Adele — Easy On Me","Británica, lenta y muy repetitiva (fase 2)."],
+["Ed Sheeran — Perfect","Británico, baladas con vocabulario cotidiano (fase 2)."],
+["FIFTY FIFTY — Cupid (Twin Ver.)","K-pop en inglés, pronunciación sencilla (fase 2)."],
+["Amy Winehouse — Valerie","Jazz y soul británico con acento real (fase 3)."],
+["Dua Lipa — Levitating","Pop británico rápido (fase 3)."],
+["Doja Cat — Say So","Mezcla canto y rap suave (fase 3)."],
+["Adele — Rolling in the Deep","Británica, más rápida y con fuerza (fase 3–4)."],
+["Stormzy — Vossi Bop","Rap británico (grime) de Londres: nivel alto (fase 5–6)."],
+["Cardi B — rap rápido","Americano, muy rápido y con jerga: nivel final (fase 6)."]];
+const R30=Array.from({length:30},(_,i)=>RETOS[i%RETOS.length]);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const KEY="martin-ingles-v1";
+let S={days:{},weak:{},r30:[],cat:"diario",idx:0,rate:0.7,acc:"en-GB"};
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};try{if("caches" in window)caches.open("estado").then(c=>c.put("/ultimo",new Response(JSON.stringify({dia:Object.keys(S.days).filter(k=>S.days[k].n).sort().pop()||"",hora:S.rem||"19:00",on:!!S.remOn})))).catch(()=>{})}catch(e){}};
+const today=()=>S.days[dayKey()]||(S.days[dayKey()]={n:0,sum:0});
+
+function streak(){let n=0;const d=new Date();if(!(S.days[dayKey(d)]?.n))d.setDate(d.getDate()-1);while(S.days[dayKey(d)]?.n){n++;d.setDate(d.getDate()-1)}return n}
+function stats(){const t=S.days[dayKey()]||{n:0,sum:0};$("sStreak").textContent=streak();$("sToday").textContent=t.n+"/10";$("sAvg").textContent=t.n?Math.round(t.sum/t.n)+" %":"–"}
+
+$("cats").innerHTML=Object.entries(P).map(([k,c])=>`<button class="chip" data-c="${k}" aria-pressed="${k===S.cat}">${c.n}</button>`).join("");
+$("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;S.cat=b.dataset.c;S.idx=0;save();document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b));show()};
+
+function cur(){const c=P[S.cat]||P.diario;return c.items[S.idx%c.items.length]}
+function show(){const c=P[S.cat]||P.diario,it=cur();$("cName").textContent=c.n;$("cPos").textContent=(S.idx%c.items.length+1)+" de "+c.items.length;$("phrase").textContent=it[0];$("es").textContent=it[1];$("tip").textContent="Tip: "+it[2];const f=$("fast");if(it[3]){f.hidden=false;f.textContent=it[3]}else f.hidden=true;$("result").classList.remove("show");$("typedIn").value=""}
+
+function segInit(id,attr,key){const s=$(id);s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[attr])===String(S[key])));s.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=attr==="r"?+b.dataset.r:b.dataset.a;save();s.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}}
+segInit("speed","r","rate");segInit("accent","a","acc");
+
+let tts=null;
+function voiceFor(lang){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];return vs.find(v=>v.lang===lang&&/Google|Natural|Online/.test(v.name))||vs.find(v=>v.lang===lang)||vs.find(v=>v.lang.replace("_","-").startsWith(lang))}
+$("listen").onclick=()=>{const txt=cur()[0];const v=window.speechSynthesis&&voiceFor(S.acc);if(v){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.voice=v;u.lang=v.lang;u.rate=S.rate;speechSynthesis.speak(u)}else{$("micNote").textContent="Tu navegador no tiene voz en inglés. Busca la frase en youglish.com para oírla."}};
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]+/g," ").split(/\s+/).filter(Boolean);
+function compare(target,said){const T=norm(target),H=norm(said);const m=T.length,n=H.length;const L=Array.from({length:m+1},()=>new Array(n+1).fill(0));for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)L[i][j]=T[i]===H[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);const ok=new Array(m).fill(false);let i=0,j=0;while(i<m&&j<n){if(T[i]===H[j]){ok[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+const shown=target.split(/\s+/);let k=0;const html=shown.map(w=>{const nw=norm(w);if(!nw.length)return esc(w);const good=nw.every(()=>ok[k++]);return`<span class="w ${good?"ok":"no"}">${esc(w)}</span>`}).join(" ");return{score:m?Math.round(ok.filter(Boolean).length/m*100):0,html}}
+function grade(said){const it=cur(),r=compare(it[0],said);$("score").textContent=r.score+" %";$("score").style.color=r.score>=70?"var(--ok)":"var(--bad)";$("words").innerHTML=r.html;$("heard").textContent="Se entendió: «"+said+"»";$("result").classList.add("show");
+const t=today();t.n++;t.sum+=r.score;if(r.score<70)S.weak[it[0]]=r.score;else delete S.weak[it[0]];save();stats();renderProg();
+$("micNote").textContent=r.score>=90?"¡Excelente! Pasa a la siguiente.":r.score>=70?"Bien. Repite una vez más las palabras en rojo.":"Escúchala en Lento, repite solo las palabras en rojo y vuelve a intentarlo."}
+
+let dict=null,heard="",recOn=false;
+$("rec").onclick=()=>{if(!dict){$("typed").classList.add("show");$("micNote").textContent="Este navegador no tiene reconocimiento de voz (usa Chrome). Mientras tanto, usa el dictado por voz de tu teclado del celular (el ícono de micrófono, en inglés) y escribe lo que reconoció.";$("typedIn").focus();return}
+if(recOn){dict.stop().catch(()=>{});return}
+heard="";$("result").classList.remove("show");dict.start().catch(e=>{recOn=false;$("rec").classList.remove("on");$("rec").textContent="🎙 Hablar";if(e&&e.code==="not_granted"){dict=null;$("typed").classList.add("show");$("micNote").textContent="Sin permiso de micrófono. Puedes escribir lo que dijiste."}})};
+$("typeBtn").onclick=()=>{$("typed").classList.toggle("show");$("typedIn").focus()};
+$("check").onclick=()=>{const v=$("typedIn").value.trim();if(v)grade(v)};
+$("typedIn").onkeydown=e=>{if(e.key==="Enter")$("check").click()};
+$("next").onclick=()=>{S.idx++;save();show()};
+
+function renderRetos(){const n=Object.keys(S.days).filter(k=>S.days[k].n).length;$("todayTxt").textContent=RETOS[(new Date().getDate()+new Date().getMonth()*31)%RETOS.length];
+$("r30").innerHTML=R30.map((r,i)=>`<li class="${S.r30[i]?"done":""}"><input type="checkbox" id="r${i}" data-i="${i}" ${S.r30[i]?"checked":""}><label for="r${i}">Día ${i+1}: ${esc(r)}</label></li>`).join("");const d=S.r30.filter(Boolean).length;$("r30bar").style.width=(d/30*100)+"%";$("r30txt").textContent=d+" de 30 días completados"}
+$("r30").onchange=e=>{const i=+e.target.dataset.i;S.r30[i]=e.target.checked;save();renderRetos()};
+$("twoMin").onclick=()=>{S.cat="diario";save();document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.c==="diario"));go("practicar");show();$("micNote").textContent="Solo 3 frases. Escucha, di la frase, y listo. Si quieres seguir, sigue."};
+
+S.songs=S.songs||[];
+function renderSongs(){$("songs").innerHTML=SONGS.map(([t,d],i)=>`<li class="${S.songs[i]?"done":""}"><input type="checkbox" id="g${i}" data-i="${i}" ${S.songs[i]?"checked":""}><label for="g${i}"><b>${esc(t)}</b><br><span style="font-size:14px">${esc(d)}</span></label></li>`).join("")}
+$("songs").onchange=e=>{S.songs[+e.target.dataset.i]=e.target.checked;save();renderSongs()};
+renderSongs();
+function renderProg(){const ks=Object.keys(S.days).filter(k=>S.days[k].n);$("pStreak").textContent=streak();$("pDays").textContent=ks.length;$("pTotal").textContent=ks.reduce((a,k)=>a+S.days[k].n,0);
+const cells=[];for(let i=27;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const on=S.days[dayKey(d)]?.n;cells.push(`<div class="${on?"on":""}" title="${dayKey(d)}">${d.getDate()}</div>`)}$("cal").innerHTML=cells.join("");
+const w=Object.entries(S.weak);$("weak").innerHTML=w.length?w.map(([p,s])=>`<li><span>${esc(p)} <b style="color:var(--bad)">${s} %</b></span></li>`).join(""):"<li>Nada pendiente todavía.</li>"}
+
+function go(v){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==v);if(v==="retos")renderRetos();if(v==="progreso")renderProg();try{history.replaceState(null,"","#"+v)}catch(e){}}
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("[data-v]");if(b)go(b.dataset.v)};
+const h=location.hash.slice(1);go(["practicar","retos","musica","progreso"].includes(h)?h:"practicar");
+show();stats();
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){let r=null;dict={start(){return new Promise((ok,bad)=>{r=new SR();r.lang=S.acc;r.interimResults=true;r.continuous=false;
+r.onresult=e=>{let fin="",tmp="";for(const x of e.results){(x.isFinal?fin+=x[0].transcript:tmp+=x[0].transcript)}if(fin)heard=fin;$("heard").textContent="Escuchando: "+(fin||tmp)};
+r.onstart=()=>{st("listening");ok()};r.onerror=e=>{if(e.error==="not-allowed")bad({code:"not_granted"})};r.onend=()=>st("idle");try{r.start()}catch(e){bad(e)}})},stop(){try{r&&r.stop()}catch(e){}return Promise.resolve()}};}
+function st(state){recOn=state==="listening";$("rec").classList.toggle("on",recOn);$("rec").textContent=recOn?"■ Parar":"🎙 Hablar";if(recOn){$("result").classList.add("show");$("score").textContent="";$("words").innerHTML="";$("heard").textContent="Escuchando…"}else if(heard.trim())grade(heard.trim())}
+function mark(){if(!("caches" in window))return;caches.open("estado").then(c=>c.put("/ultimo",new Response(JSON.stringify({dia:dayKey(),hora:S.rem||"19:00"})))).catch(()=>{})}
+const _save=save;
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>mark()).catch(()=>{});
+S.rem=S.rem||"19:00";$("remT").value=S.rem;
+function check(){if(!S.remOn||!("Notification" in window)||Notification.permission!=="granted")return;const [h,m]=S.rem.split(":").map(Number);const n=new Date();if(n.getHours()*60+n.getMinutes()>=h*60+m&&!(S.days[dayKey()]?.n)&&S.lastRem!==dayKey()){S.lastRem=dayKey();save();navigator.serviceWorker?.ready.then(r=>r.showNotification("Práctica de inglés",{body:"Todavía no practicas hoy. Solo 2 minutos: 3 frases.",icon:"icon-192.png",tag:"rem"})).catch(()=>{})}}
+$("remOn").onclick=async()=>{S.rem=$("remT").value||"19:00";if(!("Notification" in window)){$("remNote").textContent="Este navegador no permite avisos. Pon una alarma diaria en el celular a esa hora.";return}
+const p=await Notification.requestPermission();if(p!=="granted"){$("remNote").textContent="No diste permiso de avisos. Puedes activarlo en los ajustes del navegador.";return}
+S.remOn=true;save();mark();try{const reg=await navigator.serviceWorker.ready;if(reg.periodicSync)await reg.periodicSync.register("recordatorio",{minInterval:6*60*60*1000})}catch(e){}
+$("remNote").textContent="Recordatorio activado a las "+S.rem+". Si el celular no lo muestra con la app cerrada, pon también una alarma diaria.";};
+setInterval(check,60000);check();
+$("exp").onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="progreso-ingles-"+dayKey()+".json";a.click()};
+$("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const v=JSON.parse(t);if(v&&v.days){S=Object.assign(S,v);save();stats();renderProg();renderRetos();renderSongs();alertBox("Copia cargada.")}}).catch(()=>alertBox("Ese archivo no es una copia válida."))};
+function alertBox(t){$("remNote").textContent=t;go("progreso");document.querySelector("#progreso .note").textContent=t}
+}
+</script>
+</body>
+</html>
