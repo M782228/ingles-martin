@@ -183,6 +183,27 @@ body.incall nav{display:none}
 .tour .tnav button{border:2px solid var(--ink);border-radius:99px;background:var(--gold);font-weight:700;padding:6px 14px;min-height:38px}
 .tour .tnav .skip{background:none;border:0;text-decoration:underline;color:var(--mute)}
 .dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:#ccc}.dots i.on{background:var(--ink)}
+.ch .look{transform-box:fill-box;animation:look 7s ease-in-out infinite}
+@keyframes look{0%,40%,100%{transform:translate(0,0)}45%,60%{transform:translate(-2px,0)}65%,80%{transform:translate(2px,-1px)}}
+.ch.nod{animation:nod .6s ease-in-out 2}
+@keyframes nod{50%{transform:rotate(-4deg) translateY(2px)}}
+.th .ch{animation-duration:4s}
+.state{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;min-height:34px;font:700 15px "Space Grotesk";color:#fff}
+.bars{display:flex;gap:3px;align-items:center;height:24px}
+.bars i{width:5px;height:6px;border-radius:3px;background:#777;transition:background .2s}
+.state.listen .bars i{background:var(--green);animation:bar .9s ease-in-out infinite}
+.state.hear .bars i{background:var(--gold);animation:bar .35s ease-in-out infinite}
+.state.think .bars i{background:#bbb;animation:dot 1s ease-in-out infinite}
+.state.speak .bars i{background:var(--red);animation:bar .5s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:-.15s!important}.bars i:nth-child(3){animation-delay:-.3s!important}.bars i:nth-child(4){animation-delay:-.45s!important}.bars i:nth-child(5){animation-delay:-.6s!important}
+@keyframes bar{50%{height:22px}}
+@keyframes dot{50%{transform:translateY(-6px)}}
+.th.me.on{outline:4px solid var(--green);animation:pulse2 1s infinite}
+@keyframes pulse2{50%{outline-color:#2fa36b55}}
+.live{font-size:15px;color:#fff;text-align:center;min-height:20px;margin-top:4px;opacity:.9;font-style:italic}
+.hf{display:flex;justify-content:center;margin-top:6px}
+.hf button{border:2px solid #555;background:#2c261f;color:#fff;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;min-height:36px}
+.hf button[aria-pressed=true]{background:var(--green);border-color:var(--green)}
 @media (prefers-reduced-motion:reduce){.app>section,.cloud,.flag,.cta::after,.rb svg,#streakT{animation:none!important}}
 </style>
 </head>
@@ -251,12 +272,15 @@ body.incall nav{display:none}
 <div id="fixBox"></div>
 </div>
 <div class="thumbs" id="thumbs"></div>
-<div class="hint" id="hint">Toca el micrófono y habla en inglés</div>
+<div class="state" id="state"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><span id="stateT">Listo</span></div>
+<div class="live" id="live"></div>
+<div class="hint" id="hint"></div>
 <div class="callctrl">
 <button class="cb" id="repeatB" aria-label="Repetir"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
 <button class="mic" id="callMic" aria-label="Hablar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <button class="cb" id="kbB" aria-label="Escribir"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg></button>
 </div>
+<div class="hf"><button id="hfB" aria-pressed="true">🎧 Manos libres</button></div>
 <div class="calltype" id="callType" hidden><input type="text" id="callIn" placeholder="Write in English…" aria-label="Mensaje"><button class="btn" id="callSend">➤</button></div>
 </div>
 </div>
@@ -290,6 +314,8 @@ body.incall nav{display:none}
 <div class="seg" id="mood"><button data-m="amable">Amable</button><button data-m="exigente">Exigente</button><button data-m="sinfiltro">Sin filtro</button></div>
 <p class="small" style="margin:10px 0 6px">Voces</p>
 <div class="seg" id="voiceSeg"><button data-v="1">Con voz</button><button data-v="0">Solo texto</button></div>
+<p class="small" style="margin:10px 0 6px">Voces naturales de los personajes (Gemini, gasta cupo gratis)</p>
+<div class="seg" id="natSeg"><button data-n="1">Sí</button><button data-n="0">No</button></div>
 <details><summary>🔑 Conexión de los personajes (Gemini)</summary>
 <p class="small">Tu clave se guarda solo en este celular. En el plan gratuito, Google puede usar las conversaciones para mejorar sus productos: no pongas datos personales en las llamadas.</p>
 <div class="typed"><input type="password" id="keyIn2" placeholder="Clave de Gemini" autocomplete="off"><button class="btn" id="keySave2">Guardar</button></div>
@@ -432,28 +458,29 @@ const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart
 const K='stroke="#141414" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
 const mouths=(x,y)=>`<path class="mi" d="M${x-7} ${y}q7 6 14 0" fill="none" ${K}/><ellipse class="mt" cx="${x}" cy="${y+2}" rx="6" ry="5" fill="#7a1f12" ${K}/><path class="mh" d="M${x-10} ${y-1}q10 12 20 0z" fill="#fff" ${K}/><path class="ma" d="M${x-7} ${y+4}q7 -6 14 0" fill="none" ${K}/><circle class="mw" cx="${x}" cy="${y+2}" r="4.5" fill="#7a1f12" ${K}/>`;
 const brows=(x,y)=>`<path class="br" d="M${x-14} ${y-10}l9 4M${x+14} ${y-10}l-9 4" ${K}/>`;
-const face=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="22" fill="#ffe1c2" ${K}/><g class="eyes"><ellipse cx="${cx-8}" cy="${cy}" rx="2.6" ry="3.6" fill="#141414"/><ellipse cx="${cx+8}" cy="${cy}" rx="2.6" ry="3.6" fill="#141414"/></g>${brows(cx,cy)}<circle cx="${cx-14}" cy="${cy+7}" r="3" fill="#f6a38f" opacity=".7"/><circle cx="${cx+14}" cy="${cy+7}" r="3" fill="#f6a38f" opacity=".7"/>${mouths(cx,cy+9)}`;
+const face=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="22" fill="#ffe1c2" ${K}/><g class="look"><g class="eyes"><ellipse cx="${cx-8}" cy="${cy}" rx="2.6" ry="3.6" fill="#141414"/><ellipse cx="${cx+8}" cy="${cy}" rx="2.6" ry="3.6" fill="#141414"/></g></g>${brows(cx,cy)}<circle cx="${cx-14}" cy="${cy+7}" r="3" fill="#f6a38f" opacity=".7"/><circle cx="${cx+14}" cy="${cy+7}" r="3" fill="#f6a38f" opacity=".7"/>${mouths(cx,cy+9)}`;
 const spark=(x,y,s)=>`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}z" fill="#141414"/>`;
 const ART={
 rodrigo:x=>`${x?spark(26,40,10)+spark(142,70,7):""}<path d="M50 120h60l6 44H44z" fill="#141414" ${K}/><path d="M60 164v12M100 164v12" ${K}/>
 <path d="M60 80h40v22q-20 10-40 0z" fill="#ffe1c2" ${K}/>${mouths(80,90)}
-<rect x="46" y="20" width="68" height="62" rx="14" fill="#fff" ${K}/><path d="M56 46h48" stroke="#141414" stroke-width="10" stroke-linecap="round"/><g class="eyes"><circle cx="68" cy="46" r="2.6" fill="#fff"/><circle cx="92" cy="46" r="2.6" fill="#fff"/></g><path class="br" d="M58 36l12 4M102 36l-12 4" ${K}/><path d="M80 20q20-24 34-6" fill="none" stroke="#e0442f" stroke-width="7" stroke-linecap="round"/>
+<rect x="46" y="20" width="68" height="62" rx="14" fill="#fff" ${K}/><path d="M56 46h48" stroke="#141414" stroke-width="10" stroke-linecap="round"/><g class="look"><g class="eyes"><circle cx="68" cy="46" r="2.6" fill="#fff"/><circle cx="92" cy="46" r="2.6" fill="#fff"/></g></g><path class="br" d="M58 36l12 4M102 36l-12 4" ${K}/><path d="M80 20q20-24 34-6" fill="none" stroke="#e0442f" stroke-width="7" stroke-linecap="round"/>
 <path d="M30 104l30-6v46l-14 10-16-10z" fill="#fff" ${K}/><path d="M45 110v34M35 124h20" ${K}/><path d="M116 104l34 62" stroke="#141414" stroke-width="7" stroke-linecap="round"/><path d="M108 116l18-8" ${K}/><circle cx="114" cy="104" r="5" fill="#f2b705" ${K}/>`,
 elena:x=>`${x?spark(30,50,9)+spark(134,36,7):""}<path d="M52 66q-8 50 6 62h44q14-12 6-62z" fill="#7a3b1f" ${K}/><path d="M50 112h60l18 64H32z" fill="#8f5bd6" ${K}/><path d="M80 112v64" ${K}/>${face(80,70)}<path d="M58 62q22-26 44 0" fill="#7a3b1f" ${K}/><path d="M60 44l6-18 8 12 6-16 6 16 8-12 6 18z" fill="#f2b705" ${K}/><circle cx="80" cy="36" r="3" fill="#e0442f"/><rect x="96" y="120" width="34" height="26" rx="3" fill="#fff" ${K}/><path d="M113 120v26" ${K}/>`,
 ulric:x=>`${x?spark(26,60,9)+spark(138,96,7):""}<path d="M48 110h64l12 66H36z" fill="#2f6fe0" ${K}/>${face(80,78)}<path d="M60 92q20 40 40 0q-6 28-20 32q-14-4-20-32z" fill="#fff" ${K}/><path d="M50 60h60l-28-54z" fill="#2f6fe0" ${K}/><path d="M44 60h72" stroke="#141414" stroke-width="7" stroke-linecap="round"/>${spark(80,36,6)}<path d="M120 112v58M108 112h26" stroke="#141414" stroke-width="5" stroke-linecap="round"/>`,
 pip:x=>`${x?spark(26,100,8)+spark(140,110,8):""}<path d="M52 110h56l10 66H42z" fill="#f2b705" ${K}/><path d="M80 110v66M52 130l56 30M108 130l-56 30" ${K}/>${face(80,80)}<path d="M58 66q-30-30-38 6M102 66q30-30 38 6" fill="#e0442f" ${K}/><path d="M56 66q24-34 48 0z" fill="#2fa36b" ${K}/><circle cx="20" cy="74" r="6" fill="#f2b705" ${K}/><circle cx="140" cy="74" r="6" fill="#f2b705" ${K}/><path d="M60 102l20 10 20-10" fill="#fff" ${K}/>`,
 bruna:x=>`${x?spark(28,44,9)+spark(138,52,7):""}<path d="M50 112h60l8 64H42z" fill="#e0442f" ${K}/><path d="M58 118h44v58H58z" fill="#8a5a2b" ${K}/><path d="M54 64q-6 30 4 40M106 64q6 30-4 40" fill="none" stroke="#141414" stroke-width="9" stroke-linecap="round"/>${face(80,74)}<path d="M56 62q24-20 48 0" fill="#141414" ${K}/><path d="M56 60h48" stroke="#2fa36b" stroke-width="6"/><path d="M126 92v74" stroke="#141414" stroke-width="6" stroke-linecap="round"/><rect x="112" y="80" width="30" height="16" rx="3" fill="#9aa0a6" ${K}/>`,
-chispa:x=>`${x?spark(30,40,9):""}<path d="M40 100q-26-26-10-46q14 22 26 28zM120 100q26-26 10-46q-14 22-26 28z" fill="#fff" ${K}/><ellipse cx="80" cy="124" rx="44" ry="44" fill="#2fa36b" ${K}/><ellipse cx="80" cy="136" rx="24" ry="26" fill="#c9f2db" ${K}/><path d="M60 84l-6-20 16 12M100 84l6-20-16 12" fill="#f2b705" ${K}/><circle cx="66" cy="110" r="9" fill="#fff" ${K}/><circle cx="94" cy="110" r="9" fill="#fff" ${K}/><g class="eyes"><circle cx="68" cy="111" r="4" fill="#141414"/><circle cx="96" cy="111" r="4" fill="#141414"/></g>${brows(80,108)}${mouths(80,124)}<path d="M118 118q20-10 28 4q-14 0-14 10q-8-8-14-6" fill="#e0442f" ${K}/>`};
+chispa:x=>`${x?spark(30,40,9):""}<path d="M40 100q-26-26-10-46q14 22 26 28zM120 100q26-26 10-46q-14 22-26 28z" fill="#fff" ${K}/><ellipse cx="80" cy="124" rx="44" ry="44" fill="#2fa36b" ${K}/><ellipse cx="80" cy="136" rx="24" ry="26" fill="#c9f2db" ${K}/><path d="M60 84l-6-20 16 12M100 84l6-20-16 12" fill="#f2b705" ${K}/><circle cx="66" cy="110" r="9" fill="#fff" ${K}/><circle cx="94" cy="110" r="9" fill="#fff" ${K}/><g class="look"><g class="eyes"><circle cx="68" cy="111" r="4" fill="#141414"/><circle cx="96" cy="111" r="4" fill="#141414"/></g></g>${brows(80,108)}${mouths(80,124)}<path d="M118 118q20-10 28 4q-14 0-14 10q-8-8-14-6" fill="#e0442f" ${K}/>`};
 const CH={
-rodrigo:{n:"Sir Rodrigo",r:"Pronunciación",v:"rounded",pitch:.8,p:"Sir Rodrigo, a strict but fair knight and pronunciation coach. Short, direct sentences. Says things like 'Again!' and 'Well done, squire.'"},
-elena:{n:"Lady Elena",r:"Académico y economía",v:"airy",pitch:1.15,p:"Lady Elena, a wise queen who studied economics. Formal academic English, precise vocabulary."},
-ulric:{n:"Maese Ulric",r:"Ingeniería civil",v:"glassy",pitch:.9,p:"Master Ulric, a wizard who is really a civil engineer: bridges, soils, concrete, drainage, traffic. Clear technical English with examples."},
-pip:{n:"Pip",r:"Jerga e inglés rápido",v:"buttery",pitch:1.3,p:"Pip, a cheeky London jester. British slang (innit, mate, knackered, cheers), jokes, contractions, friendly."},
-bruna:{n:"Bruna",r:"Inglés de trabajo",v:"rounded",pitch:1,p:"Bruna, a practical blacksmith and workshop boss. Work, meetings, deadlines, budgets. Warm but no-nonsense."},
-chispa:{n:"Chispa",r:"Tu racha",v:"airy",pitch:1.6,p:"Chispa, a tiny enthusiastic baby dragon. Very simple English, lots of encouragement."}};
+rodrigo:{n:"Sir Rodrigo",r:"Pronunciación",v:"rounded",gv:"Algenib",gs:"a deep, proud, theatrical medieval knight",pitch:.8,p:"Sir Rodrigo: a proud, dramatic knight who treats every mistake like a lost battle and every success like a victory. Calls Martín 'squire'. Swears by his sword ('By my sword!'). Short punchy sentences, loves challenges, secretly soft-hearted."},
+elena:{n:"Lady Elena",r:"Académico y economía",v:"airy",gv:"Sulafat",gs:"an elegant, warm, witty British queen",pitch:1.15,p:"Lady Elena: an elegant, witty queen and economist. Uses precise academic words and explains them. Dry humour, asks sharp 'why?' questions, compares everything to the royal treasury and markets."},
+ulric:{n:"Maese Ulric",r:"Ingeniería civil",v:"glassy",gv:"Charon",gs:"a wise, slow, amused old wizard",pitch:.9,p:"Master Ulric: an old wizard who is secretly a civil engineer. Calls concrete 'magic stone', bridges 'spells of balance'. Patient, curious, gives tiny real examples (slopes, beams, drainage, traffic) and gets excited about Martín's projects."},
+pip:{n:"Pip",r:"Jerga e inglés rápido",v:"buttery",gv:"Puck",gs:"a cheeky, fast-talking London jester, playful and laughing",pitch:1.3,p:"Pip: a cheeky London jester. Talks fast with slang (innit, mate, proper, knackered, cheers, bruv), teases Martín playfully, loves music (rap, pop, K-pop) and makes jokes and puns."},
+bruna:{n:"Bruna",r:"Inglés de trabajo",v:"rounded",gv:"Kore",gs:"a strong, energetic, friendly blacksmith boss",pitch:1,p:"Bruna: a tough, warm blacksmith who runs a busy workshop. Talks about deadlines, budgets, meetings and clients like real work. Loud laugh, practical advice, hates procrastination ('Strike while the iron is hot!')."},
+chispa:{n:"Chispa",r:"Tu racha",v:"airy",gv:"Leda",gs:"a tiny, squeaky, super excited baby dragon",pitch:1.6,p:"Chispa: a tiny over-excited baby dragon. Very simple English, says 'Rawr!', gets sad when Martín skips practice, celebrates every small win."}};
 const svg=k=>`<svg viewBox="0 0 160 180">${ART[k](0)}</svg>`;
 const mk=(k,big)=>`<div class="ch" data-ch="${k}"><svg viewBox="0 0 160 180">${ART[k](big)}</svg></div>`;
-function mood(el,cls,ms){if(!el)return;el.classList.remove("talk","happy","angry","wow","listen");if(cls){void el.offsetWidth;el.classList.add(cls);if(ms)setTimeout(()=>el.classList.remove(cls),ms)}}
+const MDUR={happy:1150,angry:800,wow:900,nod:1250};
+function mood(el,cls,ms){if(!el)return;clearTimeout(el.__mt);el.classList.remove("talk","happy","angry","wow","listen","nod");if(cls){void el.offsetWidth;el.classList.add(cls);const d=ms||MDUR[cls];if(d)el.__mt=setTimeout(()=>el.classList.remove(cls),d)}}
 const MONTHS=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const MCH=["rodrigo","elena","pip","ulric","bruna","chispa","rodrigo","pip","elena","ulric","bruna","chispa"];
 const MPROP=["❄","♥","☂","✿","☀","⛱","⚑","♪","✎","☾","❧","★"];
@@ -477,7 +504,15 @@ function speak(text,who,lang,el,rate){return new Promise(res=>{const done=()=>{e
 el&&mood(el,"talk");
 if(TTS){TTS.speak(text,{voice:CH[who]?.v,language:lang==="es"?"es":"en",rate:rate||1}).then(done,done);return}
 try{const L=lang==="es"?"es-CO":S.acc;const u=new SpeechSynthesisUtterance(text);const v=vfor(L)||vfor(lang==="es"?"es-ES":"en-US");if(v)u.voice=v;u.lang=L;u.pitch=CH[who]?.pitch||1;u.rate=rate||(lang==="es"?1.05:.95);u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(done,Math.max(4000,text.length*110))}catch(e){done()}})}
-const stopSpeak=()=>{try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}};
+let AC=null,curSrc=null,ttsModel=null,ttsOff=false;
+async function gTTS(text,who){if(!S.gkey||ttsOff||S.nat===0)return null;try{if(ttsModel===null){const r=await fetch(GBASE+"models?pageSize=200",{headers:{"x-goog-api-key":S.gkey}});const j=await r.json();const l=(j.models||[]).map(m=>m.name.replace("models/","")).filter(n=>/tts/i.test(n)&&/flash/i.test(n));l.sort((a,b)=>(/preview/.test(a)-/preview/.test(b)));ttsModel=l[0]||"";}
+if(!ttsModel)return null;const c=CH[who]||CH.rodrigo;
+const r=await fetch(GBASE+"models/"+ttsModel+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.gkey},body:JSON.stringify({contents:[{parts:[{text:"Say this as "+c.gs+", naturally and expressively: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:c.gv}}}}})});
+if(!r.ok){if(r.status===429||r.status===403||r.status===404)ttsOff=true;return null}const j=await r.json();const d=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData;if(!d)return null;
+const rate=+(d.mimeType.match(/rate=(\d+)/)||[0,24000])[1];const bin=atob(d.data),n=bin.length>>1;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const buf=AC.createBuffer(1,n,rate),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}return buf}catch(e){return null}}
+function playBuf(buf,el){return new Promise(res=>{try{AC.resume&&AC.resume();const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);curSrc=s;el&&mood(el,"talk");s.onended=()=>{el&&el.classList.remove("talk");curSrc=null;res()};s.start()}catch(e){res()}})}
+const stopSpeak=()=>{try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}try{curSrc&&curSrc.stop()}catch(e){}};
+document.addEventListener("click",()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
 
 /* ===== Voz: escuchar ===== */
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -489,7 +524,7 @@ DICT.onState(({state})=>{if(state==="listening")on(true);else{on(false);resolve(
 if(!SRC){resolve(null);return}
 const r=new SRC();curRec=r;r.lang=S.acc;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
 r.onresult=e=>{let f="",t="";for(const x of e.results)x.isFinal?f+=x[0].transcript:t+=x[0].transcript;text=f||t;onPartial&&onPartial(text)};
-r.onerror=e=>{r.__err=e.error};r.onstart=()=>on(true);r.onend=()=>{on(false);if(!text&&r.__err)resolve({err:r.__err});else resolve(text.trim()||null)};
+r.onerror=e=>{r.__err=e.error};r.onstart=()=>on(true);r.onspeechstart=()=>onPartial&&onPartial("…");r.onend=()=>{on(false);if(!text&&r.__err)resolve({err:r.__err});else resolve(text.trim()||null)};
 try{r.start()}catch(e){on(false);resolve({err:"start"})}})}
 const micErr=e=>({"not-allowed":"No hay permiso de micrófono. Actívalo en los ajustes del navegador para esta app.","no-speech":"No te oí. Habla más cerca del celular.","network":"El reconocimiento de voz necesita internet.","audio-capture":"No encuentro el micrófono.","start":"Espera un segundo y vuelve a tocar."})[e]||"No pude oírte. Inténtalo otra vez o escribe.";
 
@@ -504,6 +539,12 @@ let lastErr;for(const m of list.slice(0,4)){const r=await fetch(GBASE+"models/"+
 if(r.ok){const j=await r.json();const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");if(S.gmodel!==m){S.gmodel=m;save()}return json?JSON.parse(t.replace(/^```json|```$/g,"").trim()):t}
 lastErr=r.status;if(r.status===429){if(list.length===1){S.gmodel="";list=await gModels(S.gkey).catch(()=>list)}continue}if(r.status===404){S.gmodel="";continue}break}
 throw new Error(lastErr===429?"Se acabó el cupo gratis por ahora. Intenta en un rato.":"Error de conexión ("+lastErr+").")}
+async function gStream(system,msgs,onText){let m=S.gmodel;if(!m){const l=await gModels(S.gkey);m=l[0];if(!m)throw new Error("Tu clave no tiene modelos disponibles.");S.gmodel=m;save()}
+const body={systemInstruction:{parts:[{text:system}]},contents:msgs.map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.content}]})),generationConfig:{temperature:.9,maxOutputTokens:500}};
+const r=await fetch(GBASE+"models/"+m+":streamGenerateContent?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.gkey},body:JSON.stringify(body)});
+if(!r.ok){if(r.status===404||r.status===429){S.gmodel="";save();const l=await gModels(S.gkey).catch(()=>[]);const alt=l.find(x=>x!==m);if(alt&&r.status!==404){S.gmodel=alt;save()}}throw new Error(r.status===429?"Se acabó el cupo gratis por ahora. Intenta en un rato.":"Error de conexión ("+r.status+"). Intenta otra vez.")}
+const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="";for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;try{const j=JSON.parse(line.slice(5));const tx=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");if(tx){full+=tx;onText(full)}}catch(e){}}}return full}
+async function askStream(system,msgs,onText){if(S.gkey)return gStream(system,msgs,onText);if(CLAUDE_AI){const m=[{role:"user",content:system+"\n\nFollow those instructions."},{role:"assistant",content:"Understood."},...msgs];const r=await CLAUDE_AI(m,{cache:false,onText:({text})=>onText(text)});return r.text}throw new Error("nokey")}
 const aiReady=()=>!!(S.gkey||CLAUDE_AI);
 async function ask(system,msgs,json){if(S.gkey)return gemini(system,msgs,json);if(CLAUDE_AI){const m=[{role:"user",content:system+"\n\nFollow those instructions."},{role:"assistant",content:"Understood."},...msgs];return json?CLAUDE_AI.json(m):(await CLAUDE_AI(m,{cache:false})).text}throw new Error("nokey")}
 async function saveKey(inp,msg){const k=inp.value.trim();if(!k){msg.textContent="Pega la clave primero.";return}msg.textContent="Probando…";try{const l=await gModels(k);if(!l.length)throw new Error("Esa clave no tiene modelos de texto.");S.gkey=k;S.gmodel=l[0];save();inp.value="";msg.innerHTML='<span class="keyok">✔ Conectado.</span> Los personajes ya pueden hablar contigo.';keyUI()}catch(e){msg.textContent=e.message}}
@@ -535,7 +576,7 @@ function show(){$("cats").innerHTML=(reviewList?`<button class="chip" aria-press
 if(!$("coachArt").firstChild)$("coachArt").innerHTML=mk("rodrigo");const it=cur(),c=P[S.cat]||P.diario;$("cPos").textContent=reviewList?`Repaso ${S.idx%reviewList.length+1}/${reviewList.length}`:`${S.idx%c.items.length+1}/${c.items.length}`;$("phrase").textContent=it[0];$("es").textContent=it[1]||"";$("tip").textContent=it[2]||"";$("tip").hidden=true;$("tipB").hidden=!it[2];const f=$("fast");if(it[3]){f.hidden=false;f.textContent=it[3]}else f.hidden=true;$("res").hidden=true;$("typedIn").value=""}
 $("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;reviewList=null;S.cat=b.dataset.c;S.idx=0;save();show()};
 function seg(id,attr,key,num,cb){const s=$(id);const sync=()=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[attr])===String(S[key])));sync();s.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=num?+b.dataset[attr]:b.dataset[attr];save();sync();cb&&cb()}}
-seg("speed","r","rate",1);seg("accent","a","acc");seg("mood","m","mood");seg("voiceSeg","v","voice",1);seg("modeSeg","k","mode");
+seg("speed","r","rate",1);seg("accent","a","acc");seg("mood","m","mood");seg("voiceSeg","v","voice",1);seg("modeSeg","k","mode");if(S.nat===undefined)S.nat=1;seg("natSeg","n","nat",1,()=>{ttsOff=false});
 const coach=()=>$("coachArt").firstChild;
 $("listen").onclick=()=>speak(cur()[0],"rodrigo","en",coach(),S.rate);
 $("nextB").onclick=()=>{S.idx++;save();show();mood(coach(),"wow",700)};
@@ -566,36 +607,63 @@ $("topics").innerHTML=TOPICS.map(t=>`<button class="chip" data-t="${esc(t)}">${e
 $("pick").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;if(S.team.includes(k))S.team=S.team.filter(x=>x!==k);else{S.team.push(k);if(S.team.length>3)S.team.shift()}if(!S.team.length)S.team=[k];save();setupCall();const el=document.querySelector(`.pc[data-k="${k}"] .ch`);mood(el,"happy",900)};
 $("topics").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;$("topicIn").value=b.dataset.t;document.querySelectorAll("#topics .chip").forEach(c=>c.setAttribute("aria-pressed",c===b))};
 let STUDY="",HIST=[],TOPIC="",busy=false,lastLine=null,turns=0;
-function sys(){return `You run a voice role-play English lesson in a learning app. Learner: Martín, Colombian student of civil engineering and economics, level A2 moving to B1, native Spanish speaker.
-Characters in the call (an original medieval family):
+function sys(){return `You voice an English-practice VIDEO CALL in an app. Learner: Martín, from Valledupar, Colombia; studies civil engineering and economics; loves rap, pop, K-pop, Adele, salsa; procrastinates a bit. English level A2 moving to B1; native Spanish.
+Characters on the call (original medieval family). Each has a VERY distinct personality, catchphrases and rhythm — never sound like a generic assistant:
 ${S.team.map(k=>`- ${k}: ${CH[k].p}`).join("\n")}
-Topic: ${TOPIC}. Mode: ${S.mode} (charla = natural conversation; clase = teach the topic simply and quiz him; debate = characters take different sides and push him to argue).
-${STUDY?`Study material from Martín (base facts on it or on well-established knowledge):\n"""${STUDY.slice(0,6000)}"""\n`:""}Correction style: ${S.mood==="sinfiltro"?"brutally honest, funny teasing like a tough coach, no insults or swearing":S.mood==="exigente"?"strict and direct":"kind and encouraging"}.
-Rules: 1 or 2 characters speak per turn, each 1-2 short spoken sentences, B1 vocabulary, always finish with a question to Martín. Check Martín's last message for every mistake (grammar, wrong word, unnatural phrase, likely mispronunciation shown by odd words from speech recognition). Corrections in Spanish.
-Answer ONLY JSON: {"replies":[{"who":"<key>","mood":"happy|angry|wow|neutral","en":"<English>","es":"<Spanish translation>"}],"corrections":[{"said":"<his words>","better":"<correct English>","why":"<short Spanish explanation in the correction style>"}],"praise":"<short Spanish praise or empty>"}`}
-function stage(k){$("spotArt").innerHTML=mk(k,0);$("spotName").textContent=CH[k].n;$("thumbs").innerHTML=S.team.filter(x=>x!==k).map(x=>`<div class="th">${mk(x)}</div>`).join("")+`<div class="th me">TÚ</div>`;return $("spotArt").firstChild}
-function endCall(){stopSpeak();try{curRec&&curRec.stop()}catch(e){}document.body.classList.remove("incall");if(turns)addXp(5*Math.min(10,turns));turns=0;$("setup").hidden=false;$("call").hidden=true}
+Topic: ${TOPIC}. Mode: ${S.mode} (charla = natural chat; clase = teach simply and quiz him; debate = characters take opposite sides and push him to argue).
+${STUDY?`Study material from Martín (base facts on it or well-established knowledge):\n"""${STUDY.slice(0,5000)}"""\n`:""}Correction style: ${S.mood==="sinfiltro"?"brutally honest, funny teasing like a tough coach, no insults or swearing":S.mood==="exigente"?"strict and direct":"kind and encouraging"}.
+How to talk: react emotionally to what he actually said, use contractions, interjections (Ha!, Blimey!, Hmm…), little jokes, refer back to earlier things he said. Characters can talk to each other briefly. 1–2 characters per turn, each 1–2 SHORT spoken sentences (max 25 words), B1 vocabulary. End with one question to Martín.
+Check his last message for mistakes (grammar, wrong word, unnatural phrase, odd words that show mispronunciation from speech recognition).
+OUTPUT FORMAT — plain lines only, no markdown, no other text:
+FIX|<his words>|<correct English>|<short Spanish explanation in the correction style>   (one per mistake, max 2, FIRST)
+GOOD|<short Spanish praise>   (only if no mistakes)
+SAY|<character key>|<happy|angry|wow|nod|neutral>|<English line>|<Spanish translation>`}
+function stage(k){$("spotArt").innerHTML=mk(k,0);$("spotName").textContent=CH[k].n;$("thumbs").innerHTML=S.team.filter(x=>x!==k).map(x=>`<div class="th">${mk(x)}</div>`).join("")+`<div class="th me" id="meTile">TÚ</div>`;return $("spotArt").firstChild}
+function setState(cls,txt){const s=$("state");s.className="state "+(cls||"");$("stateT").textContent=txt;const me=$("meTile");me&&me.classList.toggle("on",cls==="listen"||cls==="hear")}
+let HF=true,autoTries=0,spoken=0;
+function endCall(){stopSpeak();HF_stop();document.body.classList.remove("incall");if(turns)addXp(5*Math.min(10,turns));turns=0;$("setup").hidden=false;$("call").hidden=true}
+function HF_stop(){try{curRec&&curRec.abort()}catch(e){}try{DICT&&DICT.stop()}catch(e){}listening=false}
 $("callEnd").onclick=()=>{endCall();setupCall()};
+$("hfB").onclick=()=>{HF=!HF;$("hfB").setAttribute("aria-pressed",HF);if(HF&&!busy&&!listening)hear()};
 $("callStart").onclick=async()=>{if(!aiReady()){keyUI();$("keyIn").focus();$("keyMsg").textContent="Primero conecta a los personajes con tu clave gratuita.";return}
-TOPIC=$("topicIn").value.trim()||(STUDY?"the study material":pick(TOPICS));HIST=[];turns=0;document.body.classList.add("incall");$("setup").hidden=true;$("call").hidden=false;$("callTopic").textContent="📞 "+TOPIC;$("fixBox").innerHTML="";$("callType").hidden=true;
-const el=stage(S.team[0]);$("subEn").textContent="Calling…";$("subEs").textContent="";mood(el,"wow");scrollTo(0,0);
-await turn(`(Start the call: the first character greets Martín in character and asks an easy first question about "${TOPIC}".)`,true)};
-async function turn(text,silent){if(busy)return;busy=true;$("hint").textContent="Pensando…";
+try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+TOPIC=$("topicIn").value.trim()||(STUDY?"the study material":pick(TOPICS));HIST=[];turns=0;HF=!DICT;$("hfB").setAttribute("aria-pressed",HF);$("hfB").parentNode.hidden=!!DICT;
+document.body.classList.add("incall");$("setup").hidden=true;$("call").hidden=false;$("callTopic").textContent="📞 "+TOPIC;$("fixBox").innerHTML="";$("callType").hidden=true;$("live").textContent="";
+const el=stage(S.team[0]);$("subEn").textContent="";$("subEs").textContent="";mood(el,"wow");setState("think","Conectando…");scrollTo(0,0);
+await turn(`(Call starts. The first character greets Martín in character, with energy, and asks an easy first question about "${TOPIC}".)`,true)};
+/* cola de voz: prepara el audio de cada frase mientras suena la anterior */
+let Q=[],playing=false,qDone=null;
+function enqueue(item){item.audio=gTTS(item.en,item.k);Q.push(item);if(!playing)playQ()}
+async function playQ(){playing=true;while(Q.length){const x=Q.shift();if(!document.body.classList.contains("incall"))break;const el=stage(x.k);lastLine=x;$("subEn").textContent=x.en;$("subEs").textContent=x.es||"";
+document.querySelectorAll("#thumbs .ch").forEach(c=>mood(c,"nod"));if(x.m&&x.m!=="neutral"){mood(el,x.m);await sleep(450)}
+setState("speak",CH[x.k].n+" habla…");const buf=await x.audio;if(buf)await playBuf(buf,el);else await speak(x.en,x.k,"en",el);spoken++}
+playing=false;if(qDone){const f=qDone;qDone=null;f()}}
+const waitQ=()=>playing||Q.length?new Promise(r=>qDone=r):Promise.resolve();
+async function turn(text,silent){if(busy)return;busy=true;HF_stop();setState("think","Pensando…");$("live").textContent=silent?"":"Tú: "+text;
 if(!silent){turns++;const t=today();t.n++;save()}
-HIST.push({role:"user",content:text});
-const el0=$("spotArt").firstChild;mood(el0,"listen");
-try{const R=await ask(sys(),HIST.slice(-16),true);HIST.push({role:"assistant",content:JSON.stringify(R)});
-$("fixBox").innerHTML="";
-if(!silent){const cs=(R.corrections||[]).filter(c=>c&&c.better);if(cs.length){$("fixBox").innerHTML=cs.slice(0,2).map(c=>`<div class="fix"><b>✗</b> ${esc(c.said)} → <b>${esc(c.better)}</b><br>${esc(c.why)}</div>`).join("");cs.forEach(c=>S.weak[c.better]={es:"",why:c.why||""});save();addXp(3)}
-else if(R.praise){confetti();$("fixBox").innerHTML=`<div class="fix good">✔ ${esc(R.praise)}</div>`;addXp(8)}}
-for(const x of (R.replies||[])){const k=CH[x.who]?x.who:S.team[0];const el=stage(k);lastLine={k,en:x.en};$("subEn").textContent=x.en;$("subEs").textContent=x.es||"";
-if(x.mood&&x.mood!=="neutral"){mood(el,x.mood);await sleep(700)}if(!document.body.classList.contains("incall"))break;await speak(x.en,k,"en",el)}
-$("hint").textContent="Tu turno: toca el micrófono"}
-catch(e){HIST.pop();$("hint").textContent=e.message==="nokey"?"Conecta tu clave en Ajustes.":(e.message||"No pude conectar. Intenta otra vez.");mood($("spotArt").firstChild,"wow",800)}
-busy=false}
-$("callMic").onclick=async()=>{if(busy)return;const r=await listen({btn:$("callMic"),lab:$("hint"),onPartial:t=>{$("hint").textContent="🎙 "+t}});
-if(r&&typeof r==="string")turn(r);else if(r&&r.err)$("hint").textContent=micErr(r.err);else if(!SRC&&!DICT){$("callType").hidden=false;$("hint").textContent="Aquí no puedo oírte: escribe tu respuesta."}else $("hint").textContent="No te oí. Toca y habla otra vez."};
-$("repeatB").onclick=()=>{if(lastLine)speak(lastLine.en,lastLine.k,"en",$("spotArt").firstChild,.8)};
+HIST.push({role:"user",content:text});mood($("spotArt").firstChild,"listen");
+let seen=0,full="",fixes=[],good="";
+const handle=line=>{const p=line.split("|").map(s=>s.trim());if(p[0]==="FIX"&&p[2]){fixes.push(p);$("fixBox").innerHTML=fixes.map(f=>`<div class="fix"><b>✗</b> ${esc(f[1])} → <b>${esc(f[2])}</b><br>${esc(f[3]||"")}</div>`).join("");S.weak[p[2]]={es:"",why:p[3]||""};mood($("spotArt").firstChild,"angry")}
+else if(p[0]==="GOOD"&&p[1]){good=p[1];$("fixBox").innerHTML=`<div class="fix good">✔ ${esc(good)}</div>`;confetti()}
+else if(p[0]==="SAY"&&p[4]){const k=CH[p[1]]?p[1]:S.team[0];enqueue({k,m:p[2],en:p[3],es:p[4]})}};
+if(!silent)$("fixBox").innerHTML="";
+try{full=await askStream(sys(),HIST.slice(-12),txt=>{const lines=txt.split("\n");while(seen<lines.length-1){handle(lines[seen]);seen++}});
+const lines=full.split("\n");for(;seen<lines.length;seen++)handle(lines[seen]);
+if(!Q.length&&!playing&&!/SAY\|/.test(full)){enqueue({k:S.team[0],m:"neutral",en:full.replace(/^(FIX|GOOD|SAY)\|.*$/gm,"").trim().slice(0,200)||"Sorry, could you say that again?",es:""})}
+HIST.push({role:"assistant",content:full});if(!silent){addXp(fixes.length?3:8);save()}
+await waitQ();busy=false;setState("","Tu turno");autoTries=0;if(HF&&document.body.classList.contains("incall"))hear();else $("hint").textContent="Toca el micrófono y responde en inglés"}
+catch(e){HIST.pop();busy=false;setState("",e.message==="nokey"?"Conecta tu clave en Ajustes":(e.message||"No pude conectar"));$("hint").textContent="Toca el micrófono para intentar otra vez";mood($("spotArt").firstChild,"wow")}}
+/* escuchar en modo llamada, con indicador claro */
+async function hear(){if(busy||listening||!document.body.classList.contains("incall"))return;$("hint").textContent="";$("live").textContent="";
+if(!SRC&&!DICT){$("callType").hidden=false;setState("","Escribe tu respuesta");return}
+setState("listen","Te escucho… habla en inglés");
+const r=await listen({btn:$("callMic"),lab:null,onPartial:tx=>{setState("hear","Te oigo…");$("live").textContent="🎙 "+tx}});
+if(r&&typeof r==="string"){turn(r);return}
+setState("","");if(r&&r.err&&r.err!=="no-speech"&&r.err!=="aborted"){$("hint").textContent=micErr(r.err);return}
+if(HF&&!busy&&autoTries<2&&document.body.classList.contains("incall")&&r&&r.err==="no-speech"){autoTries++;hear();return}
+$("hint").textContent="Toca el micrófono cuando quieras hablar"}
+$("callMic").onclick=()=>{if(playing||Q.length){Q=[];stopSpeak();}if(listening){try{curRec&&curRec.stop()}catch(e){}try{DICT&&DICT.stop()}catch(e){}return}autoTries=0;if(!busy)hear()};
+$("repeatB").onclick=async()=>{if(!lastLine||busy)return;const el=$("spotArt").firstChild;const b=await gTTS(lastLine.en,lastLine.k);if(b)playBuf(b,el);else speak(lastLine.en,lastLine.k,"en",el,.8)};
 $("kbB").onclick=()=>{$("callType").hidden=!$("callType").hidden;$("callIn").focus()};
 $("callSend").onclick=()=>{const v=$("callIn").value.trim();if(v){$("callIn").value="";turn(v)}};$("callIn").onkeydown=e=>{if(e.key==="Enter")$("callSend").click()};
 
