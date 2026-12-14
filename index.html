@@ -554,17 +554,35 @@ let TTS=null,DICT=null,CLAUDE_AI=null;
 let VO=[];const loadV=()=>{try{VO=speechSynthesis.getVoices()||[]}catch(e){}};loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
 const vfor=l=>VO.find(v=>v.lang.replace("_","-")===l&&/Google|Natural|Enhanced|Premium/i.test(v.name))||VO.find(v=>v.lang.replace("_","-")===l)||VO.find(v=>v.lang.startsWith(l.slice(0,2)));
 function speak(text,who,lang,el,rate){return new Promise(res=>{const done=()=>{el&&el.classList.remove("talk");res()};if(!S.voice&&!rate){done();return}
-el&&mood(el,"talk");
+try{curSrc&&curSrc.stop()}catch(e){}try{curAud&&curAud.pause()}catch(e){}el&&mood(el,"talk");
 if(TTS){TTS.speak(text,{voice:CH[who]?.v,language:lang==="es"?"es":"en",rate:rate||1}).then(done,done);return}
 try{const L=lang==="es"?"es-CO":S.acc;const u=new SpeechSynthesisUtterance(text);const v=vfor(L)||vfor(lang==="es"?"es-ES":"en-US");if(v)u.voice=v;u.lang=L;u.pitch=CH[who]?.pitch||1;u.rate=rate||(lang==="es"?1.05:.95);u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(done,Math.max(4000,text.length*110))}catch(e){done()}})}
 let AC=null,curSrc=null,ttsModel=null,ttsOff=false;
-async function gTTS(text,who){if(!S.gkey||ttsOff||S.nat===0)return null;try{if(ttsModel===null){const r=await fetch(GBASE+"models?pageSize=200",{headers:{"x-goog-api-key":S.gkey}});const j=await r.json();const l=(j.models||[]).map(m=>m.name.replace("models/","")).filter(n=>/tts/i.test(n)&&/flash/i.test(n));l.sort((a,b)=>(/preview/.test(a)-/preview/.test(b)));ttsModel=l[0]||"";}
-if(!ttsModel)return null;const c=CH[who]||CH.rodrigo;
-const r=await fetch(GBASE+"models/"+ttsModel+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.gkey},body:JSON.stringify({contents:[{parts:[{text:"Say this as "+c.gs+", naturally and expressively: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:c.gv}}}}})});
-if(!r.ok){if(r.status===429||r.status===403||r.status===404)ttsOff=true;return null}const j=await r.json();const d=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData;if(!d)return null;
-const rate=+(d.mimeType.match(/rate=(\d+)/)||[0,24000])[1];const bin=atob(d.data),n=bin.length>>1;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const buf=AC.createBuffer(1,n,rate),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}return buf}catch(e){return null}}
-function playBuf(buf,el){return new Promise(res=>{try{AC.resume&&AC.resume();const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);curSrc=s;el&&mood(el,"talk");s.onended=()=>{el&&el.classList.remove("talk");curSrc=null;res()};s.start()}catch(e){res()}})}
-const stopSpeak=()=>{try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}try{curSrc&&curSrc.stop()}catch(e){}};
+/* Voz natural: sin instrucciones leídas, cola con prioridad, caché permanente, sin voces encimadas */
+let ttsCool=0;const TQ=[];let tAct=0;
+const cleanSay=x=>String(x||"").replace(/\*[^*]*\*/g,"").replace(/\([^)]*\)|\[[^\]]*\]/g,"").replace(/^\s*[A-Za-zÁ-úñ' ]{2,22}:\s+/,"").replace(/\s+/g," ").trim();
+function tPump(){while(tAct<2&&TQ.length){const j=TQ.shift();tAct++;j.run().then(j.res,()=>j.res(null)).finally(()=>{tAct--;tPump()})}}
+function tSched(run,urgent){return new Promise(res=>{const j={run,res};urgent?TQ.unshift(j):TQ.push(j);tPump()})}
+async function findTTS(){if(ttsModel!==null)return ttsModel;try{const r=await fetch(GBASE+"models?pageSize=200",{headers:{"x-goog-api-key":S.gkey}});const j=await r.json();const l=(j.models||[]).map(m=>m.name.replace("models/","")).filter(n=>/tts/i.test(n)&&/flash/i.test(n));l.sort((a,b)=>(/preview/.test(a)-/preview/.test(b)));ttsModel=l[0]||""}catch(e){return ""}return ttsModel}
+const VC="reino-voz-1",vurl=k=>"https://reino.voz/"+encodeURIComponent(k);
+function toBuf(i16,rate){AC=AC||new (window.AudioContext||window.webkitAudioContext)();let a=0,b=i16.length-1;while(a<b&&Math.abs(i16[a])<500)a++;while(b>a&&Math.abs(i16[b])<500)b--;a=Math.max(0,a-Math.round(rate*.03));b=Math.min(i16.length-1,b+Math.round(rate*.08));const n=Math.max(1,b-a+1),buf=AC.createBuffer(1,n,rate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=i16[a+i]/32768;return buf}
+async function gTTS(text,who,urgent){text=cleanSay(text);if(!text||!S.gkey||ttsOff||S.nat===0)return null;const c=CH[who]||CH.rodrigo,key=c.gv+"|"+text;
+try{const ca=await caches.open(VC);const hit=await ca.match(vurl(key));if(hit){const rate=+hit.headers.get("x-rate")||24000;return toBuf(new Int16Array(await hit.arrayBuffer()),rate)}}catch(e){}
+if(Date.now()<ttsCool)return null;
+return tSched(async()=>{if(Date.now()<ttsCool)return null;const m=await findTTS();if(!m)return null;
+const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+const r=await fetch(GBASE+"models/"+m+":generateContent",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":S.gkey},body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:c.gv}}}}})}).finally(()=>clearTimeout(to));
+if(!r.ok){if(r.status===429||r.status>=500)ttsCool=Date.now()+45000;else if(r.status===403||r.status===404)ttsOff=true;return null}
+const j=await r.json();const d=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData;if(!d)return null;
+const rate=+(d.mimeType.match(/rate=(\d+)/)||[0,24000])[1];const bin=atob(d.data),n=bin.length>>1,i16=new Int16Array(n);for(let i=0;i<n;i++)i16[i]=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);
+try{const ca=await caches.open(VC);await ca.put(vurl(key),new Response(i16.buffer.slice(0),{headers:{"x-rate":String(rate)}}))}catch(e){}
+return toBuf(i16,rate)},urgent)}
+let curAud=null,curEl=null;
+function playBuf(buf,el,slow){stopSpeak();return new Promise(res=>{const fin=()=>{el&&el.classList.remove("talk");res()};try{
+if(slow){const wav=wavOf(buf),a=new Audio(URL.createObjectURL(wav));a.preservesPitch=true;a.playbackRate=.78;curAud=a;curEl=el;el&&mood(el,"talk");a.onended=a.onerror=a.onpause=()=>{URL.revokeObjectURL(a.src);if(curAud===a)curAud=null;fin()};a.play().catch(fin);return}
+AC.resume&&AC.resume();const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);curSrc=s;curEl=el;el&&mood(el,"talk");s.onended=()=>{if(curSrc===s)curSrc=null;fin()};s.start()}catch(e){fin()}})}
+function wavOf(buf){const d=buf.getChannelData(0),n=d.length,r=buf.sampleRate,v=new DataView(new ArrayBuffer(44+n*2));const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);return new Blob([v],{type:"audio/wav"})}
+const stopSpeak=()=>{try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;try{curAud&&curAud.pause()}catch(e){}curAud=null;try{curEl&&curEl.classList.remove("talk")}catch(e){}};
 document.addEventListener("click",()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
 
 /* ===== Voz: escuchar ===== */
@@ -615,27 +633,32 @@ function confetti(){const c=["#e0442f","#f2b705","#2fa36b","#2f6fe0","#141414"];
 /* ===== Inicio ===== */
 const QUESTS=["10 frases de «Día a día» con más de 70 %.","Llamada de 5 turnos con Pip sobre tu fin de semana.","Estudia un tema de ingeniería y debátelo con Ulric.","Repasa 3 errores del pergamino.","Pasa las 10 frases de «Sonidos difíciles».","Debate con Lady Elena sobre inflación.","5 frases de «Inglés rápido» en 🐇.","Cuéntale tu día a Sir Rodrigo en llamada.","Canta el coro de una canción de tu lista.","5 frases de «Académico formal»."];
 const GREET={rodrigo:["Squire! Ready to train?","Por mi espada, hoy practicamos.","¿Otra vez dejándolo para última hora?"],elena:["Good day, Martín.","Hoy toca vocabulario de economía."],ulric:["Let's build some English!","Un puente se construye pieza a pieza."],pip:["Oi, mate! Wanna chat?","¿Qué más, parcero? Let's go!"],bruna:["Back to work, Martín!","Martillo listo. ¿Y tú?"],chispa:["¡No dejes que mi fuego se apague!","Rawr! Practice time!"]};
+const GPICK={};const greetFor=k=>GPICK[k]||(GPICK[k]=pick(GREET[k]));
 function home(){const l=level(),a=lvlXp(l),b=lvlXp(l+1);$("heroArt").innerHTML=mk(S.hero,1);$("heroName").textContent=CH[S.hero].n;$("lvlPill").textContent="Nv "+l;$("xpBar").style.width=Math.min(100,(S.xp-a)/(b-a)*100)+"%";$("xpA").textContent=S.xp+" exp";$("xpB").textContent=b+" exp";
-$("streakT").textContent=streak();$("quest").textContent=QUESTS[(new Date().getDate()+new Date().getMonth()*31)%QUESTS.length];$("heroSay").textContent=pick(GREET[S.hero]);
+$("streakT").textContent=streak();$("quest").textContent=QUESTS[(new Date().getDate()+new Date().getMonth()*31)%QUESTS.length];$("heroSay").textContent=greetFor(S.hero);{const ks=Object.keys(CH),nx=ks[(ks.indexOf(S.hero)+1)%ks.length];pre(greetFor(S.hero),S.hero);pre(greetFor(nx),nx)}
 setTimeout(()=>mood($("heroArt").firstChild,"happy",1200),300)}
-$("heroArt").onclick=()=>{const ks=Object.keys(CH);S.hero=ks[(ks.indexOf(S.hero)+1)%ks.length];save();home();sayChar($("heroSay").textContent,S.hero,$("heroArt").firstChild)};
+$("heroArt").onclick=()=>{const ks=Object.keys(CH),prev=S.hero;S.hero=ks[(ks.indexOf(S.hero)+1)%ks.length];delete GPICK[prev];save();home();sayChar($("heroSay").textContent,S.hero,$("heroArt").firstChild)};
 $("train").onclick=()=>{if(Object.keys(S.weak).length>4)review();else{const k=nextUnit();if((S.days[dayKey()]?.n||0)>=10)go("llamada");else startLesson(k)}};
 
 /* ===== Voz de personaje con caché ===== */
 const CLIP=new Map();
-function clip(text,who){const k=who+"|"+text;if(!CLIP.has(k))CLIP.set(k,gTTS(text,who));return CLIP.get(k)}
-async function sayChar(text,who,el,lang){if(!S.voice)return;const b=S.gkey?await clip(text,who):null;if(b)return playBuf(b,el);return speak(text,who,lang||(/[áéíóúñ¿¡]/.test(text)?"es":"en"),el)}
+function clip(text,who,urgent){const k=who+"|"+text;if(!CLIP.has(k)){const p=gTTS(text,who,urgent);CLIP.set(k,p);p.then(b=>{if(!b)CLIP.delete(k)})}return CLIP.get(k)}
+let sayTok=0;
+async function sayChar(text,who,el,lang,slow){if(!S.voice)return;const my=++sayTok;stopSpeak();el&&mood(el,"listen");
+const b=S.gkey&&S.nat!==0?await clip(text,who,true):null;if(my!==sayTok)return;el&&el.classList.remove("listen");
+if(b)return playBuf(b,el,slow);return speak(text,who,lang||(/[áéíóúñ¿¡]/.test(text)?"es":"en"),el,slow?.75:undefined)}
+const pre=(text,who)=>{if(S.gkey&&S.voice&&S.nat!==0&&text)clip(text,who)};
 /* ===== Pronunciar ===== */
 const LINES={amable:{hi:["¡Perfecto, Martín!","¡Muy bien! Suenas natural."],mid:["Casi perfecto.","Vas bien, pule un poquito."],lo:["Tranquilo, otra vez despacio.","No pasa nada, de nuevo."]},exigente:{hi:["Bien. Siguiente.","Correcto. Más rápido ahora."],mid:["Casi no es suficiente.","Mejor, pero todavía no."],lo:["No. Otra vez.","Flojo. Escucha y repite."]},sinfiltro:{hi:["¡Por mi espada! Hasta pareces de Londres.","Bien, escudero. Adele estaría orgullosa."],mid:["Casi. Y casi no gana batallas.","Medio bien no pasa una entrevista."],lo:["¡Por todos los dragones! Eso no es inglés, eso es vallenato.","Hasta Chispa lo dice mejor, y es un dragón.","¿Eso fue inglés o un hechizo mal hecho?"]}};
 let reviewList=null;
 function cur(){if(reviewList)return reviewList[S.idx%reviewList.length];const c=P[S.cat]||P.diario;return c.items[S.idx%c.items.length]}
 function show(){$("cats").innerHTML=(reviewList?`<button class="chip" aria-pressed="true">📜 Repaso</button>`:"")+Object.entries(P).map(([k,c])=>`<button class="chip" data-c="${k}" aria-pressed="${!reviewList&&k===S.cat}">${c.n}</button>`).join("");
-if(!$("coachArt").firstChild)$("coachArt").innerHTML=mk("rodrigo");const it=cur(),c=P[S.cat]||P.diario;$("cPos").textContent=reviewList?`Repaso ${S.idx%reviewList.length+1}/${reviewList.length}`:`${S.idx%c.items.length+1}/${c.items.length}`;$("phrase").textContent=it[0];$("es").textContent=it[1]||"";$("tip").textContent=it[2]||"";$("tip").hidden=true;$("tipB").hidden=!it[2];const f=$("fast");if(it[3]){f.hidden=false;f.textContent=it[3]}else f.hidden=true;$("res").hidden=true;$("typedIn").value=""}
+if(!$("coachArt").firstChild)$("coachArt").innerHTML=mk("rodrigo");const it=cur(),c=P[S.cat]||P.diario;$("cPos").textContent=reviewList?`Repaso ${S.idx%reviewList.length+1}/${reviewList.length}`:`${S.idx%c.items.length+1}/${c.items.length}`;$("phrase").textContent=it[0];$("es").textContent=it[1]||"";$("tip").textContent=it[2]||"";$("tip").hidden=true;$("tipB").hidden=!it[2];const f=$("fast");if(it[3]){f.hidden=false;f.textContent=it[3]}else f.hidden=true;$("res").hidden=true;$("typedIn").value="";pre(it[0],"rodrigo")}
 $("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;reviewList=null;S.cat=b.dataset.c;S.idx=0;save();show()};
 function seg(id,attr,key,num,cb){const s=$(id);const sync=()=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[attr])===String(S[key])));sync();s.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=num?+b.dataset[attr]:b.dataset[attr];save();sync();cb&&cb()}}
-seg("speed","r","rate",1);seg("accent","a","acc");seg("mood","m","mood");seg("voiceSeg","v","voice",1);seg("modeSeg","k","mode");if(S.nat===undefined)S.nat=1;seg("natSeg","n","nat",1,()=>{ttsOff=false});
+seg("speed","r","rate",1);seg("accent","a","acc");seg("mood","m","mood");seg("voiceSeg","v","voice",1);seg("modeSeg","k","mode");if(S.nat===undefined)S.nat=1;seg("natSeg","n","nat",1,()=>{ttsOff=false;ttsCool=0});
 const coach=()=>$("coachArt").firstChild;
-$("listen").onclick=()=>S.rate<1?speak(cur()[0],"rodrigo","en",coach(),S.rate):sayChar(cur()[0],"rodrigo",coach(),"en");
+$("listen").onclick=()=>sayChar(cur()[0],"rodrigo",coach(),"en",S.rate<1);
 $("nextB").onclick=()=>{S.idx++;save();show();mood(coach(),"wow",700)};
 const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]+/g," ").split(/\s+/).filter(Boolean);
 function align(T,H){const m=T.length,n=H.length,L=Array.from({length:m+1},()=>new Array(n+1).fill(0));for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)L[i][j]=T[i]===H[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);const ok=new Array(m).fill(false),subs=[];let i=0,j=0,gT=[],gH=[];const fl=()=>{if(gT.length)subs.push([gT.join(" "),gH.join(" ")]);gT=[];gH=[]};while(i<m||j<n){if(i<m&&j<n&&T[i]===H[j]){fl();ok[i]=true;i++;j++}else if(j>=n||(i<m&&L[i+1][j]>=L[i][j+1])){gT.push(T[i]);i++}else{gH.push(H[j]);j++}}fl();return{ok,subs}}
@@ -646,7 +669,7 @@ $("score").textContent=sc+" %";$("score").style.color=sc>=90?"var(--green)":sc>=
 const t=today();t.n++;t.sum+=sc;addXp(sc>=90?15:sc>=70?10:4);if(sc<70)S.weak[it[0]]={es:it[1]||"",why:it[2]||""};else delete S.weak[it[0]];save();
 const L=LINES[S.mood];let msg=pick(sc>=90?L.hi:sc>=70?L.mid:L.lo),spoken=msg;
 if(sc<90&&subs.length){const[tw,hw]=subs[0];msg+=hw?` Dijiste «${hw}», es «${tw}».`:` Te comiste «${tw}».`;const sn=SOUND.find(([r])=>r.test(tw));if(sn){msg+=" "+sn[1];spoken+=" "+sn[1]}spoken+=" Escucha."}
-if(sc>=90)confetti();$("coachSay").textContent=msg;mood(coach(),sc>=90?"happy":sc<70?"angry":"wow",900);await sleep(sc>=90||sc<70?800:200);
+if(sc>=90)confetti();$("coachSay").textContent=msg;mood(coach(),sc>=90?"happy":sc<70?"angry":"wow",900);await sleep(150);
 await sayChar(spoken,"rodrigo",coach(),"es");if(subs[0]&&sc<90)await sayChar(subs[0][0],"rodrigo",coach(),"en")}
 $("rec").onclick=async()=>{const lab=$("recL");lab.dataset.d="Hablar";mood(coach(),"listen");const r=await listen({btn:$("rec"),lab,onPartial:t=>{$("res").hidden=false;$("score").textContent="";$("words").innerHTML="";$("heard").textContent=t}});mood(coach());
 if(r&&typeof r==="string")grade(r);else if(r&&r.err){$("coachSay").textContent=micErr(r.err)}else if(!SRC&&!DICT){$("typed").hidden=false;$("coachSay").textContent="Este navegador no me deja oírte. Usa Chrome o escribe."}};
@@ -672,7 +695,7 @@ function startLesson(cat){const c=P[cat]||P.diario;const who=(UNITS.find(u=>u[0]
 const weakPool=Object.keys(S.weak).slice(-3).map(p=>[p,S.weak[p].es||"",S.weak[p].why||""]);
 const T=["choose","build","repeat","fill","listen","repeat","build","repeat"];
 const ex=T.map((t,i)=>{let it=items[i%items.length];if(t==="repeat"&&i===7&&weakPool.length)it=weakPool[0];return{t,it}});
-L={cat,who,c,ex,i:0,ok:0,combo:0,miss:[]};CLIP.clear();PRAISE[who].concat(SCOLD[who]).forEach(s=>clip(s,who));go("leccion");renderEx()}
+L={cat,who,c,ex,i:0,ok:0,combo:0,miss:[]};pre(ex[0].it[0],who);pre(ex[1].it[0],who);PRAISE[who].concat(SCOLD[who]).forEach(s=>pre(s,who));go("leccion");renderEx()}
 function lessonCoach(txt){return`<div class="lq"><div class="av" id="lAv">${mk(L.who)}</div><div class="bub" id="lSay">${esc(txt)}</div></div>`}
 const lav=()=>document.querySelector("#lAv .ch");
 function renderEx(){const e=L.ex[L.i];$("lBar").style.width=(L.i/L.ex.length*100)+"%";$("lCombo").textContent=L.combo>=2?"🔥"+L.combo:"";$("fb").className="fb";
@@ -685,7 +708,7 @@ h=`<div class="ltitle">Completa la frase</div>${lessonCoach(es)}<div class="phra
 if(e.t==="repeat"){h=`<div class="ltitle">Dilo en voz alta</div>${lessonCoach("Your turn!")}<div class="card"><div class="phrase">${esc(en)}</div><p class="es">${esc(es)}</p><div class="ctrl"><div><button class="cb" id="pl" aria-label="Oír"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button><div class="lb">Oír</div></div><div><button class="mic" id="lMic" aria-label="Hablar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="lb" id="lMicL">Toca y habla</div></div><div><button class="cb" id="skip" aria-label="Ahora no">⏭</button><div class="lb">Ahora no</div></div></div><div class="words" id="lWords"></div><div class="small" id="lHeard"></div></div>`;e.ans=en}
 const needCheck=e.t!=="repeat";$("lBody").innerHTML=h+(needCheck?`<button class="cta check" id="chk" disabled>COMPROBAR</button>`:"");
 const av=lav();mood(av,"wow");
-const play=r=>r<1?speak(en,L.who,"en",lav(),.7):sayChar(en,L.who,lav(),"en");
+const play=r=>sayChar(en,L.who,lav(),"en",r<1);{const nx=L.ex[L.i+1];if(nx)pre(nx.it[0],L.who)}
 const pl=$("pl"),pls=$("pls");if(pl)pl.onclick=()=>play(1);if(pls)pls.onclick=()=>play(.7);
 if(e.t==="choose"||e.t==="listen"||e.t==="repeat")setTimeout(()=>play(1),350);
 document.querySelectorAll("#lBody .cho").forEach(b=>b.onclick=()=>{document.querySelectorAll("#lBody .cho").forEach(x=>x.setAttribute("aria-pressed",x===b));e.sel=b.dataset.v;$("chk").disabled=false;if(e.t==="fill"){}});
@@ -744,9 +767,10 @@ const el=stage(S.team[0]);$("subEn").textContent="";$("subEs").textContent="";mo
 await turn(`(Call starts. The first character greets Martín in character, with energy, and asks an easy first question about "${TOPIC}".)`,true)};
 /* cola de voz: prepara el audio de cada frase mientras suena la anterior */
 let Q=[],playing=false,qDone=null;
-function enqueue(item){item.audio=gTTS(item.en,item.k);Q.push(item);if(!playing)playQ()}
-async function playQ(){playing=true;while(Q.length){const x=Q.shift();if(!document.body.classList.contains("incall"))break;const el=stage(x.k);lastLine=x;$("subEn").textContent=x.en;$("subEs").textContent=x.es||"";
-document.querySelectorAll("#thumbs .ch").forEach(c=>mood(c,"nod"));if(x.m&&x.m!=="neutral"){mood(el,x.m);await sleep(450)}
+function enqueue(item){const en=cleanSay(item.en);if(!en)return;const parts=en.match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g)||[en];let first=[],rest=[];parts.forEach((p,i)=>(i===0&&parts.length>1&&p.length<140?first:rest).push(p.trim()));const chunks=first.length?[first.join(" "),rest.join(" ")]:[rest.join(" ")];
+chunks.filter(Boolean).forEach((c,i)=>{Q.push({...item,en:c,es:i===chunks.length-1?item.es:"",full:en,audio:gTTS(c,item.k,i===0)})});if(!playing)playQ()}
+async function playQ(){playing=true;while(Q.length){const x=Q.shift();if(!document.body.classList.contains("incall"))break;const el=stage(x.k);lastLine=x;$("subEn").textContent=x.full||x.en;if(x.es)$("subEs").textContent=x.es;else if(x.full)$("subEs").textContent="";
+document.querySelectorAll("#thumbs .ch").forEach(c=>mood(c,"nod"));if(x.m&&x.m!=="neutral")mood(el,x.m,600);
 setState("speak",CH[x.k].n+" habla…");const buf=await x.audio;if(buf)await playBuf(buf,el);else await speak(x.en,x.k,"en",el);spoken++}
 playing=false;if(qDone){const f=qDone;qDone=null;f()}}
 const waitQ=()=>playing||Q.length?new Promise(r=>qDone=r):Promise.resolve();
@@ -774,7 +798,7 @@ setState("","");if(r&&r.err&&r.err!=="no-speech"&&r.err!=="aborted"){$("hint").t
 if(HF&&!busy&&autoTries<2&&document.body.classList.contains("incall")&&r&&r.err==="no-speech"){autoTries++;hear();return}
 $("hint").textContent="Toca el micrófono cuando quieras hablar"}
 $("callMic").onclick=()=>{if(playing||Q.length){Q=[];stopSpeak();}if(listening){try{curRec&&curRec.stop()}catch(e){}try{DICT&&DICT.stop()}catch(e){}return}autoTries=0;if(!busy)hear()};
-$("repeatB").onclick=async()=>{if(!lastLine||busy)return;const el=$("spotArt").firstChild;const b=await gTTS(lastLine.en,lastLine.k);if(b)playBuf(b,el);else speak(lastLine.en,lastLine.k,"en",el,.8)};
+$("repeatB").onclick=()=>{if(!lastLine||busy)return;sayChar(lastLine.full||lastLine.en,lastLine.k,$("spotArt").firstChild,"en")};
 $("kbB").onclick=()=>{$("callType").hidden=!$("callType").hidden;$("callIn").focus()};
 $("callSend").onclick=()=>{const v=$("callIn").value.trim();if(v){$("callIn").value="";turn(v)}};$("callIn").onkeydown=e=>{if(e.key==="Enter")$("callSend").click()};
 
